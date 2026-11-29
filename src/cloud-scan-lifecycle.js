@@ -46,3 +46,17 @@ export async function finishScan(db,audit,{now=Date.now()}={}){
   [JSON.stringify({...audit,finishedAt:new Date(now).toISOString()}),audit.id,audit.id,now]);
  return Number(result.rowsAffected)===1;
 }
+
+// Clear audit history only when no unexpired scan lease exists. Checking the
+// lease in the DELETE statement prevents another invocation from starting a
+// scan between a separate busy check and the destructive operation.
+// Returning null means the delete was blocked by an active job.
+export async function clearAuditsWhenIdle(db,now=Date.now()){
+ const result=await execute(db,
+  'DELETE FROM audits WHERE NOT EXISTS (SELECT 1 FROM scan_lease WHERE id=1 AND expires>?)',
+  [now]);
+ const deleted=Number(result.rowsAffected);
+ if(deleted>0)return deleted;
+ const active=await one(db,'SELECT audit_id FROM scan_lease WHERE id=1 AND expires>?',[now]);
+ return active?null:0;
+}

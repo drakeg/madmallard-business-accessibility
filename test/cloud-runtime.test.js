@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import handler from '../api/index.js';
 import {database,execute,one,normalizeCloudSql} from '../src/cloud-db.js';
-import {SCAN_LEASE_MS,recoverInterruptedScans,setScanProgress,finishScan} from '../src/cloud-scan-lifecycle.js';
+import {SCAN_LEASE_MS,recoverInterruptedScans,setScanProgress,finishScan,clearAuditsWhenIdle} from '../src/cloud-scan-lifecycle.js';
 import {runCloudScan} from '../src/cloud-scan-runner.js';
 const dir=mkdtempSync(join(tmpdir(),'mm-vercel-test-'));
 process.env.LIBSQL_URL='file:'+join(dir,'test.sqlite');
@@ -241,5 +241,37 @@ try{
   const listed=await request('/api/audits?__path=api/audits',{headers});
   assert.ok(listed.json().audits.some(a=>a.id===report.id&&a.state==='complete'));
   assert.ok(listed.json().audits.some(a=>a.id===fail.id&&a.state==='failed'));
+ });
+ test('hosted clear-history operation cannot delete reports when a new scan claims the lease',async()=>{
+  const db=await database(),now=Date.now();
+  await execute(db,'DELETE FROM scan_lease');
+  const owner=await one(db,'SELECT id FROM users WHERE username=?',['owner']);
+  const audit={id:'clear1111-2222-4333-8444-555566667777',url:'https://example.org/',ownerId:owner.id,state:'complete',createdAt:new Date(now).toISOString(),findings:[]};
+  await execute(db,'INSERT INTO audits(id,body) VALUES (?,?)',[audit.id,JSON.stringify(audit)]);
+  let claimed=false;
+  const raceDb={execute:async(statement)=>{
+   if(!claimed&&statement.sql.startsWith('DELETE FROM audits WHERE NOT EXISTS')){
+    claimed=true;
+    await execute(db,'INSERT INTO scan_lease(id,audit_id,expires) VALUES (1,?,?)',['new-scan',now+SCAN_LEASE_MS]);
+   }
+   return db.execute(statement);
+  }};
+  assert.equal(await clearAuditsWhenIdle(raceDb,now),null);
+  assert.equal(claimed,true);
+  assert.ok(await one(db,'SELECT body FROM audits WHERE id=?',[audit.id]),'Original report must survive concurrent job claim');
+  // A distinct synthetic client avoids exhausting login throttling shared by
+  // unrelated API tests; production rate limiting remains unchanged.
+  const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',headers:{'x-forwarded-for':'198.51.100.233'},json:{username:'owner',password:'a very long password 123'}});
+  assert.equal(login.status,200);
+  const headers={cookie:login.headers['set-cookie'].split(';')[0],'x-csrf-token':login.json().csrf};
+  const blocked=await request('/api/audits?__path=api/audits',{method:'DELETE',headers});
+  assert.equal(blocked.status,409);
+  assert.ok(await one(db,'SELECT body FROM audits WHERE id=?',[audit.id]));
+  await execute(db,'DELETE FROM scan_lease WHERE id=1');
+  const cleared=await request('/api/audits?__path=api/audits',{method:'DELETE',headers});
+  assert.equal(cleared.status,200,cleared.body);
+  assert.ok(cleared.json().deleted>0);
+  assert.equal(await one(db,'SELECT body FROM audits WHERE id=?',[audit.id]),null);
+  assert.equal(await clearAuditsWhenIdle(db,now),0,'Empty history should be a valid no-op');
  });
 }finally{process.on('exit',()=>rmSync(dir,{recursive:true,force:true}));}

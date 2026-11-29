@@ -119,3 +119,8 @@ Interrupted scans are marked failed only after the database atomically confirms 
 
 
 Cloud scan progress updates now also require an unexpired lease belonging to the same scan. Late callbacks after a lease expires or belongs to a different job cannot make an interrupted audit appear to be progressing. Regression tests cover missing, expired, foreign, active, and released leases.
+
+
+### Concurrent scan safety when clearing hosted audit history
+
+An administrator's **Clear history** operation now uses a single database DELETE guarded by the active scan lease, preventing scans started by another request from having their history erased between a separate lease lookup and deletion. An active job returns HTTP 409; an empty history returns a successful no-op. Regression tests simulate a concurrent lease acquisition and verify saved reports are preserved. This is a destructive administrator action when the application is idle; it does not automatically run during ordinary scanning.

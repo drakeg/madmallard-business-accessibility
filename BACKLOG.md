@@ -4,11 +4,11 @@ Project scope: this repository only. Align changes with [SPRINTS.md](SPRINTS.md)
 
 | Priority | Item | Status | Acceptance criteria |
 | --- | --- | --- | --- |
-| P0 | Recover interrupted Vercel scans | Merged PRs #10/#17; atomic recovery fix merged in PR #23; active progress lease checks under review; live validation pending | Stale running scans become failed; completed records and notes untouched; cloud preview checked |
-| P0 | Run authenticated real hosted scan | Production first-admin setup outstanding; persisted job integration added | Approved website scanned, results survive reload, printable report downloads, errors are visible |
+| P0 | Recover interrupted Vercel scans | PRs #10/#17/#23/#24 merged; live validation pending | Stale running scans become failed; completed records and notes untouched; cloud preview checked |
+| P0 | Run authenticated real hosted scan | Production admin setup pending; hosted history-clear race fix in progress | Approved website scanned, results survive reload, printable report downloads, errors are visible |
 | P0 | Test report authorization | Integration coverage merged in PR #16; live proof pending | Automated customer-isolation tests reject unrelated report/detail/export/compare and all customer writes |
 | P1 | Repository standards and verified README badges | Merged PR #11 | All standards docs, scripts, read-only CI, security audit, valid badge check |
-| P1 | LAN Docker smoke and preservation | Planned | Bind address configurable with `BIND_ADDRESS=0.0.0.0`, healthy container and retained named volume; no public exposure |
+| P1 | LAN Docker smoke and preservation | Pending accessible Docker host | Bind address configurable with `BIND_ADDRESS=0.0.0.0`, healthy container and retained named volume; no public exposure |
 | P1 | Automated read-only production smoke | Merged PRs #12/#21; production setup warning verified | Health, DB status, and authentication guard checked without changing data; GitHub workflow scheduled |
 | P1 | Verify packaged serverless Chromium on Linux | Linux CI test merged in PR #18 | Actual @sparticuz/chromium launches and completes axe/SEO on an authorized loopback fixture; Vercel live scan still separate |
 | P1 | Fix Vercel browser launch on heavy sites | Conditional | Reproduced runtime failure repaired and tested, not assumed working |
