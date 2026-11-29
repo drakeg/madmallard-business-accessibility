@@ -28,7 +28,10 @@ export async function recoverInterruptedScans(db,now=Date.now()){
 export async function setScanProgress(db,id,stage){
  const row=await one(db,'SELECT body FROM audits WHERE id=?',[id]);if(!row)return false;
  const current=JSON.parse(row.body);if(current.state!=='running')return false;
- const result=await execute(db,"UPDATE audits SET body=? WHERE id=? AND json_extract(body,'$.state')='running'",[JSON.stringify({...current,stage}),id]);
+ // Only the job holding a still-valid lease can advance scan progress.
+ const result=await execute(db,
+  "UPDATE audits SET body=? WHERE id=? AND json_extract(body,'$.state')='running' AND EXISTS (SELECT 1 FROM scan_lease WHERE id=1 AND audit_id=? AND expires>?)",
+  [JSON.stringify({...current,stage}),id,id,Date.now()]);
  return Number(result.rowsAffected)>0;
 }
 
