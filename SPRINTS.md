@@ -19,16 +19,17 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [ ] **P0:** Prove a hosted browser audit end-to-end, including failing cases; fix Chromium/runtime defects
 - [x] **P0:** Add persisted cloud job success/failure integration coverage using a temporary libSQL database, including authenticated report download, history and lease release (merged)
 - [x] **P1:** Surface scan completed/failed transitions through an accessible dashboard status message, including errors and retry guidance (merged)
-- [ ] **P0:** Prove packaged serverless Chromium can execute a complete axe+SEO fixture scan in Linux CI (PR in progress)
-- [x] **P0:** Guard terminal scan writes with atomic lease+state conditions; test expired, replaced and already-finished jobs (PR under review)
-- [x] **P0:** Add cloud customer-isolation regression coverage for detail/export/compare and read-only customer access (PR review pending); live account verification remains outstanding
-- [x] **P1:** Read-only hosted smoke workflow merged in PR #12; manual production run succeeded; first-administrator setup warnings added (PR under review)
+- [x] **P0:** Packaged serverless Chromium axe+SEO fixture validated on Linux CI (PR #18)
+- [x] **P0:** Guard terminal scan writes with atomic lease+state conditions (PR #17)
+- [x] **P0:** Add cloud customer-isolation regression coverage for detail/export/compare and read-only customer access (PR #16); live account verification remains outstanding
+- [x] **P1:** Hosted smoke monitoring and first-administrator setup warnings merged in PRs #12/#21
 - [x] **P1:** Standards docs, README badges, CI, security workflow and PR template merged in PR #11
 - [ ] **P1:** Establish documented LAN-accessible Docker test with volume preservation; confirm on a host
 
 **Acceptance:** both target deployments tested, hosted job terminal states correct, authorization/report regressions passing, badge drift checked in CI.
 
-- [x] **P0:** Require an active, unexpired, matching lease for scan-progress writes as well as terminal outcomes (PR under review)
+- [x] **P0:** Require active, unexpired lease for scan-progress updates (PR #24)
+- [x] **P0:** Guard destructive hosted history clearing against a newly acquired scan lease (PR under review)
 
 ## Sprint 4 — First customer pilot (planned)
 **Goal:** demonstrate three approved-page reports and an agency-ready remediation summary to five owner-authorized prospects (no outreach without permission).
