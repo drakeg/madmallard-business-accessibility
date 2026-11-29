@@ -182,6 +182,28 @@ try{
   assert.equal(await recoverInterruptedScans(db,now),1,'Abandoned job is recoverable once lease is gone');
   assert.equal(JSON.parse((await one(db,'SELECT body FROM audits WHERE id=?',[id])).body).state,'failed');
  });
+ test('scan progress refuses missing, expired, or unrelated database leases',async()=>{
+  const db=await database();
+  await execute(db,'DELETE FROM scan_lease');
+  const owner=await one(db,'SELECT id FROM users WHERE username=?',['owner']);
+  const id='aaaa9999-2222-4333-8444-555566667777';
+  const original={id,url:'https://example.org/',ownerId:owner.id,state:'running',stage:'Starting',createdAt:new Date().toISOString()};
+  await execute(db,'INSERT INTO audits(id,body) VALUES (?,?)',[id,JSON.stringify(original)]);
+  const stage=async()=>JSON.parse((await one(db,'SELECT body FROM audits WHERE id=?',[id])).body).stage;
+  assert.equal(await setScanProgress(db,id,'No lease'),false);
+  assert.equal(await stage(),'Starting');
+  await execute(db,'INSERT INTO scan_lease(id,audit_id,expires) VALUES (1,?,?)',['different-audit',Date.now()+SCAN_LEASE_MS]);
+  assert.equal(await setScanProgress(db,id,'Other owner'),false);
+  await execute(db,'UPDATE scan_lease SET audit_id=?,expires=? WHERE id=1',[id,Date.now()-1000]);
+  assert.equal(await setScanProgress(db,id,'Expired'),false);
+  assert.equal(await stage(),'Starting');
+  await execute(db,'UPDATE scan_lease SET expires=? WHERE id=1',[Date.now()+SCAN_LEASE_MS]);
+  assert.equal(await setScanProgress(db,id,'Active stage'),true);
+  assert.equal(await stage(),'Active stage');
+  await execute(db,'DELETE FROM scan_lease WHERE id=1');
+  assert.equal(await setScanProgress(db,id,'Late callback'),false);
+  assert.equal(await stage(),'Active stage');
+ });
  test('accepted scan job saves an accessible report and failed job persists retry details',async()=>{
   const db=await database();
   await execute(db,'DELETE FROM scan_lease');
