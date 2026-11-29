@@ -15,7 +15,11 @@ export async function recoverInterruptedScans(db,now=Date.now()){
   if(lease&&lease.audit_id===audit.id&&Number(lease.expires)>now)continue;
   // This conditional update avoids overwriting a scan that just completed.
   const replacement={...audit,state:'failed',stage:'Interrupted',error:'The scan was interrupted or exceeded the hosting time limit. Start a new audit to retry.',finishedAt:new Date(now).toISOString()};
-  const result=await execute(db,"UPDATE audits SET body=? WHERE id=? AND json_extract(body,'$.state')='running'",[JSON.stringify(replacement),audit.id]);
+  // Recheck the lease in the same SQL statement that changes the audit. Another
+  // invocation may have claimed this job after our earlier lease read.
+  const result=await execute(db,
+   "UPDATE audits SET body=? WHERE id=? AND json_extract(body,'$.state')='running' AND NOT EXISTS (SELECT 1 FROM scan_lease WHERE id=1 AND audit_id=? AND expires>?)",
+   [JSON.stringify(replacement),audit.id,audit.id,now]);
   recovered+=Number(result.rowsAffected)>0?1:0;
  }
  return recovered;
