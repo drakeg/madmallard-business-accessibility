@@ -116,3 +116,6 @@ The cloud scan runner now has a deterministic integration test that executes the
 ### Recovery race protection
 
 Interrupted scans are marked failed only after the database atomically confirms that the particular audit is still `running` **and** has no currently valid lease belonging to it. A second Vercel invocation that claims a scan between the recovery read and write must win: recovery cannot overwrite that newly active job. This is tested with a simulated interleaving against the same libSQL adapter used by hosted scans. The real authenticated Vercel scan-and-report gate remains outstanding.
+
+
+Cloud scan progress updates now also require an unexpired lease belonging to the same scan. Late callbacks after a lease expires or belongs to a different job cannot make an interrupted audit appear to be progressing. Regression tests cover missing, expired, foreign, active, and released leases.
