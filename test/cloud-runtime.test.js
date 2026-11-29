@@ -259,7 +259,9 @@ try{
   assert.equal(await clearAuditsWhenIdle(raceDb,now),null);
   assert.equal(claimed,true);
   assert.ok(await one(db,'SELECT body FROM audits WHERE id=?',[audit.id]),'Original report must survive concurrent job claim');
-  const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',json:{username:'owner',password:'a very long password 123'}});
+  // A distinct synthetic client avoids exhausting login throttling shared by
+  // unrelated API tests; production rate limiting remains unchanged.
+  const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',headers:{'x-forwarded-for':'198.51.100.233'},json:{username:'owner',password:'a very long password 123'}});
   assert.equal(login.status,200);
   const headers={cookie:login.headers['set-cookie'].split(';')[0],'x-csrf-token':login.json().csrf};
   const blocked=await request('/api/audits?__path=api/audits',{method:'DELETE',headers});
