@@ -5,7 +5,7 @@ import {publicUser,verifyPassword,createUser,rate,identity,createSession,logout,
 import {auditSummary,enrichAudit} from '../src/evidence.js';
 import {printableReport} from '../src/report.js';
 import {parseTarget,compare} from '../src/policy.js';
-import {SCAN_LEASE_MS,recoverInterruptedScans} from '../src/cloud-scan-lifecycle.js';
+import {SCAN_LEASE_MS,recoverInterruptedScans,clearAuditsWhenIdle} from '../src/cloud-scan-lifecycle.js';
 import {runCloudScan} from '../src/cloud-scan-runner.js';
 
 const staticFiles={'/':'index.html','/index.html':'index.html','/login':'account.html','/profile':'account.html','/app.js':'app.js','/account.js':'account.js','/dashboard.js':'dashboard.js','/scan-feedback.js':'scan-feedback.js','/guidance.js':'guidance.js','/style.css':'style.css','/daisyui.css':'daisyui.css','/third-party-notices':'third-party-notices.txt'};
@@ -90,8 +90,9 @@ export default async function handler(req,res){
   }
   if(method==='DELETE'&&pathname==='/api/audits'){
    await recoverInterruptedScans(db);
-   const lease=await one(db,'SELECT * FROM scan_lease WHERE id=1 AND expires>?',[Date.now()]);if(lease)return send(res,409,{error:'Wait for a running scan to finish'});
-   const result=await execute(db,'DELETE FROM audits');return send(res,200,{deleted:Number(result.rowsAffected)});
+   const deleted=await clearAuditsWhenIdle(db);
+   if(deleted===null)return send(res,409,{error:'Wait for a running scan to finish'});
+   return send(res,200,{deleted});
   }
   if(method==='POST'&&pathname==='/api/audits'){
    await recoverInterruptedScans(db);
