@@ -15,7 +15,7 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 **Outstanding acceptance:** live authorized cloud scan completes, printable report downloads and persists after refresh, customer isolation proven in preview. Deployment READY alone does not meet acceptance.
 
 ## Sprint 3 — Reliable hosted audits and repository standards (active)
-- [ ] **P0:** Scan recovery and terminal writes merged in PRs #10/#17; atomically recheck leases during recovery (this PR); **live** failed/retry validation outstanding
+- [ ] **P0:** Scan recovery and terminal writes merged in PRs #10/#17; atomically recheck leases during recovery (PR #23); **live** failed/retry validation outstanding
 - [ ] **P0:** Prove a hosted browser audit end-to-end, including failing cases; fix Chromium/runtime defects
 - [x] **P0:** Add persisted cloud job success/failure integration coverage using a temporary libSQL database, including authenticated report download, history and lease release (merged)
 - [x] **P1:** Surface scan completed/failed transitions through an accessible dashboard status message, including errors and retry guidance (merged)
@@ -27,6 +27,8 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [ ] **P1:** Establish documented LAN-accessible Docker test with volume preservation; confirm on a host
 
 **Acceptance:** both target deployments tested, hosted job terminal states correct, authorization/report regressions passing, badge drift checked in CI.
+
+- [x] **P0:** Require an active, unexpired, matching lease for scan-progress writes as well as terminal outcomes (PR under review)
 
 ## Sprint 4 — First customer pilot (planned)
 **Goal:** demonstrate three approved-page reports and an agency-ready remediation summary to five owner-authorized prospects (no outreach without permission).
