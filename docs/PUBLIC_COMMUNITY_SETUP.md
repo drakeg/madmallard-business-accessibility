@@ -4,7 +4,7 @@
 
 ## When the owner decides to make the repository public
 
-1. Perform a **separate public-release review**: inspect Git history for credentials and customer reports, confirm attribution/third-party license obligations, choose and commit a real open-source license if desired, and review production configuration/security posture. Do not change visibility automatically.
+1. Perform a **separate public-release review**: inspect Git history for credentials and customer reports, verify the existing [MIT License](../LICENSE) from PR #22, confirm attribution and third-party license obligations, and review production configuration/security posture. Do not change visibility automatically.
 2. Change GitHub repository visibility only with the owner's explicit approval. Under **Settings → General → Features**, enable **Wikis**. Keep wiki write access limited to collaborators by default.
 3. Initialize the Wiki from the versioned pages in [`docs/wiki/`](wiki/). Clone the Wiki repository `https://github.com/drakeg/madmallard-business-accessibility.wiki.git` once the wiki feature becomes available and is initialized, copy `docs/wiki/*.md` into it, then commit and push. These files intentionally remain in the main code repository for code review and maintenance before publication. Do not overwrite an existing Wiki without reviewing its pages.
 4. Revisit moderation, Discussions welcome topic, pinned posts and public read/write policies after visibility changes. Public users will be able to see discussions; use GitHub Issues for reproducible bugs.
