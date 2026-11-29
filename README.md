@@ -111,3 +111,8 @@ During an authorized scan the dashboard polls audit history. A completed or fail
 ### Hosted scan persistence regression
 
 The cloud scan runner now has a deterministic integration test that executes the **actual** background-job persistence and lease cleanup logic against a throwaway local libSQL database. The test verifies that a successful scan's report is returned by the authenticated API and remains in history, and that a simulated browser failure produces a failed audit with an actionable stored error. The real Linux serverless Chromium scanner has a separate CI integration test. Both are required because neither test independently proves the live Vercel/Turso workflow.
+
+
+### Recovery race protection
+
+Interrupted scans are marked failed only after the database atomically confirms that the particular audit is still `running` **and** has no currently valid lease belonging to it. A second Vercel invocation that claims a scan between the recovery read and write must win: recovery cannot overwrite that newly active job. This is tested with a simulated interleaving against the same libSQL adapter used by hosted scans. The real authenticated Vercel scan-and-report gate remains outstanding.
