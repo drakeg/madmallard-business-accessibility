@@ -23,4 +23,4 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 - [x] Prepare six versioned Wiki source pages and publication checklist without changing repository visibility
 - [ ] Enable live GitHub Wiki after explicit public visibility approval (currently unavailable on private GitHub plan)
 - [ ] Complete account-level GitHub Sponsors enrollment and validate destination before adding `.github/FUNDING.yml`
-- [ ] Perform secrets, history, customer-data and license compliance review before any public release (MIT license added in PR #22)
+- [ ] Perform secrets, history, customer-data and third-party MIT/license-compliance review before any public release (source MIT license in PR #22; documentation consistency covered by CI)
