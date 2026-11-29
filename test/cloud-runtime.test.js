@@ -160,6 +160,28 @@ try{
   assert.match(normalizeCloudSql("UPDATE audits SET body=? WHERE json_extract(body,'$.state')='running' AND EXISTS (SELECT 1 FROM scan_lease WHERE audit_id=?)"),/mm_audit\.audits.*body::jsonb->>'state'.*mm_audit\.scan_lease/);
   assert.match(normalizeCloudSql("SELECT body FROM audits WHERE json_extract(body,'$.ownerId')=?"),/body::jsonb->>'ownerId'/);
  });
+ test('interrupted recovery cannot fail a scan claimed during the recovery write',async()=>{
+  const db=await database(),now=Date.now();
+  const owner=await one(db,'SELECT id FROM users WHERE username=?',['owner']);
+  const id='99991111-2222-4333-8444-555566667777';
+  await execute(db,'DELETE FROM scan_lease');
+  await execute(db,'INSERT INTO audits(id,body) VALUES (?,?)',[id,JSON.stringify({id,url:'https://example.org/',ownerId:owner.id,state:'running',stage:'Starting',createdAt:new Date(now).toISOString()})]);
+  let claimed=false;
+  const raceDb={execute:async statement=>{
+   if(!claimed&&statement.sql.startsWith('UPDATE audits SET body=')&&statement.args[1]===id){
+    claimed=true;
+    await execute(db,'INSERT INTO scan_lease(id,audit_id,expires) VALUES (1,?,?)',[id,now+SCAN_LEASE_MS]);
+   }
+   return db.execute(statement);
+  }};
+  assert.equal(await recoverInterruptedScans(raceDb,now),0);
+  assert.equal(claimed,true,'A second invocation claimed the lease before the recovery update');
+  assert.equal(JSON.parse((await one(db,'SELECT body FROM audits WHERE id=?',[id])).body).state,'running');
+  assert.equal(await recoverInterruptedScans(db,now),0,'Live leased job remains active');
+  await execute(db,'DELETE FROM scan_lease WHERE audit_id=?',[id]);
+  assert.equal(await recoverInterruptedScans(db,now),1,'Abandoned job is recoverable once lease is gone');
+  assert.equal(JSON.parse((await one(db,'SELECT body FROM audits WHERE id=?',[id])).body).state,'failed');
+ });
  test('accepted scan job saves an accessible report and failed job persists retry details',async()=>{
   const db=await database();
   await execute(db,'DELETE FROM scan_lease');
