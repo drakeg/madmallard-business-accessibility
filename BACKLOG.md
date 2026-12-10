@@ -29,7 +29,7 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 
 | Priority | Item | Status | Acceptance criteria |
 | --- | --- | --- | --- |
-| P0 | Installation-wide agency branding | Implementation PR in review | Database-backed admin GUI; login/dashboard/customer portal/HTML reports branded, safe logo and colors, full tests |
+| P0 | Installation-wide agency branding | Merged PR #27; branded support/theme follow-up in review | Database-backed admin GUI; login/dashboard/customer portal/HTML reports branded, safe logo and colors, full tests |
 | P0 | Live branded customer demonstration | Pending first-admin hosted setup | Deploy, brand, scan approved site, download and reload report as customer |
 | P1 | Custom domain per installation | Planned | Trusted HTTPS ingress/domain mapping documented and tested on selected host; no embedded vendor URL in UI |
 | P1 | Branded email invitations and notifications | Planned, no email service selected | Admin-managed templates, opt-in delivery adapter, no paid provider by default |

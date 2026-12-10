@@ -54,10 +54,11 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 
 **Goal:** make the existing SMB agency installation look like the agency's own product rather than a bundle of open-source tools.
 
-- [x] Add administrator-only persistent branding profile to SQLite, Turso and Postgres, without destroying current data (PR in review).
-- [x] Apply agency/product names, colors and uploaded small logo to login, dashboard and customer-facing HTML reports (PR in review).
-- [x] Preserve independent component licenses and developer credit in the application footer/report, separated from the primary brand (PR in review).
-- [ ] Validate preview live, real logo and customer-restricted branding; keep hosted scanner release gate outstanding.
+- [x] Add administrator-only persistent branding profile to SQLite, Turso and Postgres, without destroying current data (PR #27 merged).
+- [x] Apply agency/product names, colors and uploaded small logo to login, dashboard and customer-facing HTML reports (PR #27 merged).
+- [x] Preserve independent component licenses and developer credit in the application footer/report, separated from the primary brand (PR #27 merged).
+- [x] Validate branded logo and customer-restricted branding in automated local browser/API tests (PR #27; Vercel preview built)
+- [ ] Verify actual hosted branding persistence after administrator setup, including custom support contact and theme; hosted scanner release gate remains outstanding.
 - [ ] Extend with hosted custom domains, optional branded email and PDF export as later work only after customer validation.
 
 **Acceptance:** nontechnical admin saves identity in GUI; changes survive restart, appear across pages/reports for every user of that installation; read-only customers cannot alter settings; test suites pass on both runtimes.
