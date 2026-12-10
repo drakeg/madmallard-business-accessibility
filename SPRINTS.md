@@ -58,6 +58,7 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [x] Apply agency/product names, colors and uploaded small logo to login, dashboard and customer-facing HTML reports (PR #27 merged).
 - [x] Preserve independent component licenses and developer credit in the application footer/report, separated from the primary brand (PR #27 merged).
 - [x] Validate branded logo and customer-restricted branding in automated local browser/API tests (PR #27; Vercel preview built)
+- [x] Automated restart regression confirms the agency brand persists in a disposable SQLite database across separate server processes (PR under review).
 - [ ] Verify actual hosted branding persistence after administrator setup, including custom support contact and theme; hosted scanner release gate remains outstanding.
 - [ ] Extend with hosted custom domains, optional branded email and PDF export as later work only after customer validation.
 
