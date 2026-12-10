@@ -31,3 +31,11 @@ jobs:
           python3 scripts/repository-audit.py --repo . --check
           python3 scripts/badges.py --repo . --mode check
           python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Validate optional customer HTTPS overlay without exposing ports
+        env:
+          API_TOKEN: ci-only-synthetic-token-not-for-real-use-1234567890
+          AGENCY_DOMAIN: audit.agency.com
+          ACME_EMAIL: admin@agency.com
+        run: |
+          docker compose -f compose.yaml -f compose.https.yaml config --quiet
+          docker run --rm --mount type=bind,source="$PWD/infra/caddy/Caddyfile",target=/etc/caddy/Caddyfile,readonly -e AGENCY_DOMAIN -e ACME_EMAIL caddy:2.10.2-alpine caddy validate --config /etc/caddy/Caddyfile
