@@ -65,7 +65,22 @@ $('branding-form').onsubmit=async event=>{
  }catch(error){message(error.message,'error');}
  finally{submit.disabled=false;}
 };
-async function profile(){const result=await api('/api/me');me=result.user;csrf=result.csrf;$('login-panel').hidden=true;$('profile-panel').hidden=false;$('page-title').textContent='Profile & settings';$('account-identity').textContent=`${me.username} · ${me.role}`;$('profile-name').value=me.name;$('token-state').textContent=me.hasToken?'An API token is configured.':'No API token configured; website sign-in works without one.';if(me.role==='admin'){$('customers-panel').hidden=false;await customers();await loadBrandEditor();}}
+async function loadScanSettingsEditor(){
+ const settings=(await api('/api/scan-settings')).settings;
+ $('scan-origin-list').value=settings.allowedOrigins.join('\n');
+ $('scan-policy-panel').hidden=false;
+}
+$('scan-policy-form').onsubmit=async event=>{
+ event.preventDefault();const submit=$('scan-policy-form').querySelector('[type=submit]');submit.disabled=true;
+ try{
+  const allowedOrigins=$('scan-origin-list').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const result=await api('/api/scan-settings',{method:'PUT',body:JSON.stringify({allowedOrigins})});
+  $('scan-origin-list').value=result.settings.allowedOrigins.join('\n');
+  message('Scan origin policy saved. New scans use these settings immediately.','success');
+ }catch(error){message(error.message,'error');}
+ finally{submit.disabled=false;}
+};
+async function profile(){const result=await api('/api/me');me=result.user;csrf=result.csrf;$('login-panel').hidden=true;$('profile-panel').hidden=false;$('page-title').textContent='Profile & settings';$('account-identity').textContent=`${me.username} · ${me.role}`;$('profile-name').value=me.name;$('token-state').textContent=me.hasToken?'An API token is configured.':'No API token configured; website sign-in works without one.';if(me.role==='admin'){$('customers-panel').hidden=false;await customers();await loadBrandEditor();await loadScanSettingsEditor();}}
 $('login-form').onsubmit=async e=>{
  e.preventDefault();const button=$('submit-login');button.disabled=true;
  const original=button.textContent;button.textContent=needsSetup?'Creating account…':'Signing in…';

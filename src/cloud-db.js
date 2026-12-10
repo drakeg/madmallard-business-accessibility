@@ -16,6 +16,7 @@ export function database(){
    'CREATE TABLE IF NOT EXISTS login_attempts (key TEXT PRIMARY KEY,count INTEGER NOT NULL,until BIGINT NOT NULL)',
    'CREATE TABLE IF NOT EXISTS audits (id TEXT PRIMARY KEY,body TEXT NOT NULL)',
    'CREATE TABLE IF NOT EXISTS brand_settings (id INTEGER PRIMARY KEY CHECK (id=1),body TEXT NOT NULL)',
+   'CREATE TABLE IF NOT EXISTS scan_settings (id INTEGER PRIMARY KEY CHECK (id=1),body TEXT NOT NULL)',
    'CREATE TABLE IF NOT EXISTS scan_lease (id INTEGER PRIMARY KEY CHECK (id=1),audit_id TEXT NOT NULL,expires BIGINT NOT NULL)'
   ])await db.execute(sql);
   return db;
@@ -30,7 +31,7 @@ export const execute=async(db,sql,args=[])=>db.execute({sql,args});
 // against the PostgreSQL dialect even when no live PostgreSQL is attached.
 export function normalizeCloudSql(statement){
  return statement
-  .replace(/\b(users|sessions|login_attempts|audits|scan_lease|brand_settings)\b/g,'mm_audit.$1')
+  .replace(/\b(users|sessions|login_attempts|audits|scan_lease|brand_settings|scan_settings)\b/g,'mm_audit.$1')
   .replace(/json_extract\(body,'\$\.(ownerId|state)'\)/g,(_match,key)=>`(body::jsonb->>'${key}')`)
   .replace(/ORDER BY rowid DESC/g,"ORDER BY (body::jsonb->>'createdAt') DESC");
 }

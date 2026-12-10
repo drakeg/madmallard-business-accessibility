@@ -1,6 +1,6 @@
 # Agency edition: repeatable self-hosted installation
 
-This is a **single-agency, single-installation** distribution of the accessibility and SEO workbench. The agency gets its own installation, login, branding settings, private audit database and customer accounts. It is not a shared multi-agency SaaS or a zero-trust Internet-facing scanning service. No paid services are required for the Docker configuration.
+This is a **single-agency, single-installation** distribution of the accessibility and SEO workbench. The agency gets its own installation, login, branding and allowed scan website settings, private audit database and customer accounts. It is not a shared multi-agency SaaS or a zero-trust Internet-facing scanning service. No paid services are required for the Docker configuration.
 
 ## Requirements
 
@@ -63,3 +63,7 @@ A disposable Compose project named `mm-agency-package-validation` was built and 
 ## Continuous validation
 
 The repository CI standards job validates both the optional Compose overlay and the pinned Caddyfile with synthetic domain/contact variables in a throwaway container. This check never starts a public listener, obtains a certificate or proves real public DNS/TLS behavior; it guards against packaging regressions while keeping live domain authorization separate.
+
+## Web-based scan origin policy
+
+The administrator can change the approved scan websites from **Profile & settings → Allowed scan websites**. Enter one exact public HTTP(S) origin per line or leave blank for any public site after confirming the owner authorizes the audit. Settings persist in the same database as branding and customers and take effect on new scans; no restart or environment-variable editing is required. Existing installations with an older `ALLOWED_ORIGINS` value use that policy until the administrator saves a new one. The feature does not change private-network scan protection or create an external firewall.
