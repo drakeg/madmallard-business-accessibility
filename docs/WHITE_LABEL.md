@@ -23,7 +23,7 @@ The server rejects unreadable colors (less than 4.5:1 contrast with white), inva
 - [ ] Deploy a clean customer installation and create its first administrator.
 - [ ] Configure distinct agency name, product, high-contrast colors, support email and logo in the UI.
 - [ ] Verify login, dashboard, customer account and HTML report consistently show the agency identity.
-- [ ] Restart/redeploy and confirm settings persist, without removing the scan database.
+- [ ] Restart/redeploy and confirm settings persist without removing the scan database (automated local SQLite server-restart regression is included; validate real Docker and Vercel installations separately).
 - [ ] Confirm customers cannot change branding or access another customer's report.
 - [ ] Download a report and verify third-party notices remain accessible separately.
 - [ ] Complete an authorized live scan on the hosted target and verify its report survives reload.
