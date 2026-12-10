@@ -1,0 +1,29 @@
+# Opt-in ONLY: docker compose -f compose.yaml -f compose.https.yaml ...
+# Requires an existing public DNS hostname, port 80/443 access and explicit
+# firewall approval. This file is never loaded by the standard Docker command.
+services:
+  workbench:
+    environment:
+      COOKIE_SECURE: 'true'
+  proxy:
+    image: caddy:2.10.2-alpine
+    depends_on:
+      workbench:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      AGENCY_DOMAIN: ${AGENCY_DOMAIN:?Set a valid public agency domain before enabling HTTPS proxy}
+      ACME_EMAIL: ${ACME_EMAIL:?Set an ACME contact email before enabling HTTPS proxy}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+volumes:
+  caddy_data:
+  caddy_config:

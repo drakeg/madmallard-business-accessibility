@@ -31,7 +31,7 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 | --- | --- | --- | --- |
 | P0 | Installation-wide agency branding | Merged PRs #27/#28/#29; installer in progress | Database-backed admin GUI; login/dashboard/customer portal/HTML reports branded, safe logo and colors, full tests |
 | P0 | Live branded customer demonstration | Pending first-admin hosted setup | Deploy, brand, scan approved site, download and reload report as customer |
-| P1 | Custom domain per installation | Planned | Trusted HTTPS ingress/domain mapping documented and tested on selected host; no embedded vendor URL in UI |
+| P1 | Custom domain per installation | Optional reverse-proxy template; customer domain and TLS acceptance pending | Trusted HTTPS ingress/domain mapping documented and tested on selected host; no embedded vendor URL in UI |
 | P1 | Branded email invitations and notifications | Planned, no email service selected | Admin-managed templates, opt-in delivery adapter, no paid provider by default |
 | P2 | PDF export and branded cover | Planned | Reproducible print/PDF output with accessibility evidence and required legal notices |
 | P2 | Multi-agency SaaS / tenant branding | Deferred | Isolated agency tenants, authorization, quota, billing and migrations verified |
@@ -42,4 +42,4 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 | --- | --- | --- | --- |
 | P1 | Self-hosted agency installer | In progress | Independent private config, safe bootstrap secret, explicit LAN opt-in and repeatable Compose project setup |
 | P1 | Deployment validation | Isolated Docker image built, healthy and restarted; authenticated first-admin pilot pending | Fresh project starts with own volume; owner bootstrap, brand and restart persistence tested without modifying operator data |
-| P1 | Custom HTTPS domain integration | Planned | Verified reverse proxy config and secure cookies with public TLS; no automatic paid resources |
+| P1 | Custom HTTPS domain integration | Opt-in Caddy overlay and preflight implemented; real domain validation pending | Verified reverse proxy config and secure cookies with public TLS; no automatic paid resources |

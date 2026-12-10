@@ -13,3 +13,8 @@ A merged PR does not automatically require a release. Release only after user-vi
 ## Unreleased — agency white-label milestone
 
 PRs #27 and #28 add a persistent per-installation branding profile, safe logo upload, agency name/colors and support contacts on login, dashboard and HTML reports. This is a feature milestone, **not** a tagged release or a customer-ready certification. Full release requires hosted first-admin setup, a real authorized scan, persisted report download, verified customer separation, dependency and license review, and a pilot demonstration. Custom domains, branded emails, PDF exports and multi-agency SaaS are not yet shipped.
+
+
+## Unreleased — optional agency HTTPS ingress
+
+An opt-in Caddy reverse proxy overlay is available for future customer-owned domains. Its template is validated locally without binding public ports or requesting certificates. Public DNS, HTTP/HTTPS reachability, certificate issuance, secure customer sessions and actual custom-domain report flows remain unverified release gates. Do not advertise a live white-label domain until those checks pass.
