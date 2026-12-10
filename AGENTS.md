@@ -30,3 +30,8 @@ Do not hardcode the vendor's name into primary customer UI, login pages, page ti
 ## Agency packaging
 
 Use `scripts/agency-setup.py` and `docs/AGENCY_INSTALL.md` for repeatable new Docker installations. The installer must never overwrite `.env`, print credentials, loosen private-network scanning controls, delete volumes, or configure public exposure by default. Keep each agency installation independent with its own Compose project and SQLite volume. Actual HTTPS domains and certs require separate verified proxy configuration. Include security and installer regression tests in normal CI, preserve the MIT license and third-party notices, and do not claim customer readiness without a real authenticated scan.
+
+
+## HTTPS agency ingress
+
+Do not enable `compose.https.yaml` automatically or in default/local tests. Verify `AGENCY_DOMAIN` and `ACME_EMAIL` using `scripts/validate-agency-domain.py`; no wildcard/private/test domain, protocol, path, or port. Keep the backend port loopback-bound, require HTTPS secure cookies and project-isolated Caddy ACME volumes. Validate config without starting a public listener; live certificate issuance, firewall/DNS and Internet exposure require explicit operator approval. Preserve data during proxy changes.

@@ -20,6 +20,18 @@ To choose a local test port, add `--port 8095`. Repeat `--allowed-origin` for ad
 
 For a trusted LAN test only, add `--bind 0.0.0.0 --allow-trusted-lan`; restrict inbound access with your host firewall and do **not** use this plain-HTTP deployment for real customer credentials or Internet access. For production, use a separately configured HTTPS reverse proxy, keep Docker bound to `127.0.0.1`, and generate the config with `--behind-https-proxy` so secure cookies are enforced. The proxy must preserve the original Host and HTTPS origin; configure its TLS, domain DNS, firewall and authentication protections separately. The helper does **not** provision a custom domain or certificates.
 
+## Optional: dedicated HTTPS domain (requires operator approval)
+
+An optional `compose.https.yaml` overlay and `infra/caddy/Caddyfile` configure Caddy as a TLS reverse proxy. The base Compose file does not load this overlay and will never start a public listener by itself. **Do not run this overlay until you own/control a public DNS hostname, have approved public access, and have firewall/network controls in place.** Caddy can contact a public ACME certificate authority when actually started; validating the configuration does not request a certificate.
+
+1. Verify that your domain points to the intended host and that TCP 80/443 (and optionally UDP 443) are reachable, with authorization for public exposure. Do not configure a test hostname such as `.local` or `.example`.
+2. Set `AGENCY_DOMAIN=audit.your-real-domain.com` and `ACME_EMAIL=admin@your-real-domain.com` in your **private** installation `.env`, after confirming the DNS and ACME email. Do not insert spaces, wildcard domains or protocols.
+3. Run `python3 scripts/validate-agency-domain.py --domain audit.your-real-domain.com --email admin@your-real-domain.com`. This verifies formatting only, **not** ownership, DNS or reachability.
+4. Before exposing anything, run `docker compose -f compose.yaml -f compose.https.yaml config --quiet`. To explicitly start the public proxy once approved, run `docker compose -f compose.yaml -f compose.https.yaml up --build -d`. The override forces `COOKIE_SECURE=true`, uses project-scoped certificate-storage volumes, and proxies to the existing internal workbench port.
+5. Browse `https://audit.your-real-domain.com/login`, verify a valid certificate, secure sessions, branded portal/report download, and an authorized scan. Monitor Caddy logs and confirm no backend plain-HTTP port is accessible from the Internet. The base workbench port remains bound to loopback.
+
+Each agency needs its **own** HTTPS hostname, installation, project-scoped audit volume and ACME storage. Disabling or changing a proxy must not delete the audit database. Do not use `down -v` during routine upgrades. No automatic DNS provider, domain purchase, email delivery, or commercial certificate service is provisioned.
+
 ## 2. Validate and deploy
 
 ```sh
