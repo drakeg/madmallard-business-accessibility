@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {database,configured,one,all,execute} from '../src/cloud-db.js';
-import {publicUser,verifyPassword,createUser,rate,identity,createSession,logout,setToken,verifyBootstrap,verifyCsrf,generateToken,encodePassword} from '../src/cloud-auth.js';
+import {publicUser,verifyPassword,createUser,rate,identity,createSession,logout,setToken,verifyCsrf,generateToken,encodePassword} from '../src/cloud-auth.js';
 import {auditSummary,enrichAudit} from '../src/evidence.js';
 import {printableReport} from '../src/report.js';
 import {parseTarget,compare} from '../src/policy.js';
@@ -43,15 +43,13 @@ export default async function handler(req,res){
   const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
   if(['POST','PUT','PATCH','DELETE'].includes(method)&&(req.headers.origin!==undefined&&req.headers.origin!==`https://${host}`||req.headers['sec-fetch-site']==='cross-site'))return send(res,403,{error:'Cross-site request blocked'});
   if(method==='GET'&&pathname==='/api/branding')return send(res,200,{branding:readBrandRow(await one(db,'SELECT body FROM brand_settings WHERE id=1'))});
-  if(method==='GET'&&pathname==='/api/auth/status'){const row=await one(db,'SELECT COUNT(*) AS n FROM users');const needsSetup=Number(row.n)===0;return send(res,200,{needsSetup,setupAvailable:!needsSetup||Boolean(process.env.ADMIN_SETUP_TOKEN?.length>=32)});}
+  if(method==='GET'&&pathname==='/api/auth/status'){const row=await one(db,'SELECT COUNT(*) AS n FROM users');const needsSetup=Number(row.n)===0;return send(res,200,{needsSetup});}
   if(method==='POST'&&['/api/auth/setup','/api/auth/login'].includes(pathname)){
    const b=await body(req),username=String(b.username||'').trim().toLowerCase(),ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'unknown').split(',')[0];
    if(!await rate(db,'address:'+ip)||!await rate(db,ip+':'+username))return send(res,429,{error:'Too many attempts; retry in 15 minutes'});
    let user;
    if(pathname==='/api/auth/setup'){
     if((await one(db,'SELECT COUNT(*) AS n FROM users')).n>0)return send(res,409,{error:'Administrator account already exists'});
-    if(!process.env.ADMIN_SETUP_TOKEN||process.env.ADMIN_SETUP_TOKEN.length<32)return send(res,503,{error:'Set ADMIN_SETUP_TOKEN in Vercel before creating the first administrator. This is a one-time setup secret, not an API token.'});
-    if(!verifyBootstrap(b.bootstrapToken))return send(res,401,{error:'Invalid administrator setup secret'});
     user=await createUser(db,{...b,role:'admin'},true);
    }else{
     user=await one(db,'SELECT * FROM users WHERE username=?',[username]);

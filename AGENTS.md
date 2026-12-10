@@ -37,3 +37,8 @@ Use `scripts/agency-setup.py` and `docs/AGENCY_INSTALL.md` for repeatable new Do
 Do not enable `compose.https.yaml` automatically or in default/local tests. Verify `AGENCY_DOMAIN` and `ACME_EMAIL` using `scripts/validate-agency-domain.py`; no wildcard/private/test domain, protocol, path, or port. Keep the backend port loopback-bound, require HTTPS secure cookies and project-isolated Caddy ACME volumes. Validate config without starting a public listener; live certificate issuance, firewall/DNS and Internet exposure require explicit operator approval. Preserve data during proxy changes.
 
 Agency custom-domain config validation is a read-only GitHub CI check: it may parse Compose and use `caddy validate` in an ephemeral container, but must never invoke `docker compose up`, expose ports, request certificates or write production secrets in CI.
+
+
+## First-run onboarding (token-free)
+
+Normal Docker installation requires no `.env`: run Compose, visit `/login`, and create the first administrator. The first account wins once, registration closes, and later users are created by an admin. The hosted first-account insert must remain atomic under concurrent requests. Do not reintroduce `API_TOKEN`/`ADMIN_SETUP_TOKEN` as setup requirements. Warn operators that an Internet-reachable unclaimed installation can be seized; provision database infrastructure through the host integration and claim the admin while access restricted. Retain optional per-user API keys for programmatic integrations.

@@ -81,3 +81,10 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [ ] Configure a real customer-owned public DNS domain and verify HTTPS certificate/redirects, safe cookie sessions, customer branding and report access (requires domain/network authorization).
 
 **Acceptance:** the default install remains loopback-only; public ingress requires explicit overlay invocation. No live certificate or public endpoint is claimed until proven.
+
+## Sprint 4D — Token-free first-run onboarding (active)
+
+- [x] Remove bootstrap token requirements from both SQLite and Vercel database-backed setup routes; first account becomes administrator and registration closes (PR in review).
+- [x] Remove mandatory Compose `.env` and installer-generated login secrets. Keep optional networking overrides separate from application setup (PR in review).
+- [ ] Verify actual Docker first-account creation without configuration and hosted first-account setup behind access restrictions.
+- [ ] Move additional safe origin/network configuration into the administrator GUI rather than environment variables.

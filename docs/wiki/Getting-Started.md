@@ -4,7 +4,7 @@
 
 1. Install a compatible Docker Engine and Docker Compose.
 2. Clone `drakeg/madmallard-business-accessibility` and copy `.env.example` to `.env`.
-3. For a fresh local installation, set an unguessable `API_TOKEN` (32+ characters) to claim the first administrator account. Do not commit `.env`.
+3. For a fresh local installation, start Docker Compose and create the first administrator at `/login`; no token or `.env` is needed. Complete setup before permitting untrusted access.
 4. Run `docker compose up -d --build` and open `http://localhost:8086/login`.
 5. Create the first administrator, then sign in using your username and password. Website sessions do not require entering an API token.
 

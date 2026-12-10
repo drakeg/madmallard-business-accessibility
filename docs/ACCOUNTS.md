@@ -1,7 +1,7 @@
 # Accounts, ownership and release requirements
 
 ## Implementation
-SQLite adds users, sessions and persisted login-attempt counters without deleting audits. Existing records are claimed by the first administrator during token-authorized one-time setup; administrators can always see legacy unassigned records. `API_TOKEN` is now a bootstrap secret, not a shared login after accounts exist. The pre-setup compatibility bearer path exists only until the first account is created. Do not leave an internet-accessible installation uninitialized.
+SQLite adds users, sessions and persisted login-attempt counters without deleting audits. Existing records are claimed by the first administrator during the web-based first-account setup; administrators can always see legacy unassigned records. No setup token or pre-setup bearer access exists. Registration closes after the first account is created; further customer accounts require an administrator. An unclaimed public deployment can be taken over by whoever registers first, so complete setup under trusted/temporarily access-restricted conditions before Internet exposure.
 
 Passwords use independently salted scrypt (N=131072,r=8,p=1,64-byte output). Password policy: 12–128 characters. API keys are 32–256 URL-safe characters; generated keys are 256 random bits, stored only as SHA-256 hashes. One active API key per user. A unique hash index prevents accidentally assigning the same key to multiple accounts. Token replacement immediately removes the old key; password confirmation is required. API keys preserve their owner's permissions, including customer read-only restrictions.
 

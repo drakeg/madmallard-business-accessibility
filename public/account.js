@@ -71,7 +71,7 @@ $('login-form').onsubmit=async e=>{
  const original=button.textContent;button.textContent=needsSetup?'Creating account…':'Signing in…';
  message(needsSetup?'Creating administrator account and saving it to the database…':'Checking your username and password…');
  try{
-  const result=await api(needsSetup?'/api/auth/setup':'/api/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value,name:$('setup-name').value,bootstrapToken:$('bootstrap-token').value})});
+  const result=await api(needsSetup?'/api/auth/setup':'/api/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value,name:$('setup-name').value})});
   csrf=result.csrf;
   message(needsSetup?'Administrator account created successfully. Opening dashboard…':'Signed in successfully. Opening dashboard…','success');
   // Keep the confirmation visible long enough for a person to know the operation succeeded.
@@ -101,9 +101,7 @@ $('customer-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/cus
    $('page-title').textContent='Create administrator account';
    $('submit-login').textContent='Create administrator';
    $('password').minLength=12;$('password').maxLength=128;$('password').autocomplete='new-password';
-   $('bootstrap-token').required=true;
-   if(status.setupAvailable===false){$('submit-login').disabled=true;message('Administrator setup is not configured for this deployment. Set ADMIN_SETUP_TOKEN (32+ characters) for Preview and redeploy.','error');}
-   else message('Database connected. Enter your account details and the one-time administrator setup secret.','success');
+   message('Create the first administrator. Registration will close automatically after this account is saved.','success');
   }else{
    message('Database connected. Enter your username and password to sign in.','success');
    try{await api('/api/me');message('Already signed in. Opening dashboard…','success');location.assign('/');}catch{}

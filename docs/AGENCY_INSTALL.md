@@ -5,18 +5,19 @@ This is a **single-agency, single-installation** distribution of the accessibili
 ## Requirements
 
 - A trusted Docker Engine / Docker Desktop with the Docker Compose plugin, supported CPU/RAM for Playwright Chromium, and disk for the named database volume.
-- Python 3.10+ only for the one-time setup helper. Node is not required on the host when using Docker.
+- Python 3.10+ only if using the optional networking helper. Node is not required on the host when using Docker.
 - An approved website to scan. Every scan requires website-owner permission. Do not expose the local-mode scanner or port 8080/8086 publicly.
 
 ## 1. Prepare a separate agency installation
 
-Clone the repository into a dedicated directory and run from its root. **Do not copy or share another agency's `.env` or named Docker volumes.** The installer refuses to overwrite an existing `.env` and creates owner-only permissions without printing the bootstrap secret.
+Clone the repository into a dedicated directory and run from its root. **Do not copy or share another agency's database, named Docker volumes or optional configuration.** For the default loopback installation, no `.env` file, installer or login token is necessary. Start Docker Compose as shown below, open `/login`, and create the first administrator.
 
 ```sh
+# Optional for custom ports, LAN testing or origin restrictions only:
 python3 scripts/agency-setup.py --allowed-origin https://your-client.example
 ```
 
-To choose a local test port, add `--port 8095`. Repeat `--allowed-origin` for additional sites. An empty allowed-origin list permits other public target domains after administrator permission confirmation; consider restricting it for agency installations. The helper only generates `.env` and does not start containers, create accounts, change networks or alter existing data.
+To choose a local test port, add `--port 8095`. Repeat `--allowed-origin` for additional sites. An empty allowed-origin list permits other public target domains after administrator permission confirmation; consider restricting it for agency installations. The optional helper writes a private local settings file (without any setup token) and does not start containers, create accounts, change networks or alter existing data.
 
 For a trusted LAN test only, add `--bind 0.0.0.0 --allow-trusted-lan`; restrict inbound access with your host firewall and do **not** use this plain-HTTP deployment for real customer credentials or Internet access. For production, use a separately configured HTTPS reverse proxy, keep Docker bound to `127.0.0.1`, and generate the config with `--behind-https-proxy` so secure cookies are enforced. The proxy must preserve the original Host and HTTPS origin; configure its TLS, domain DNS, firewall and authentication protections separately. The helper does **not** provision a custom domain or certificates.
 
@@ -40,7 +41,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open `http://127.0.0.1:8086/login` (or the selected port). When prompted, retrieve the one-time `API_TOKEN` from your local, private `.env` and create the first administrator. Never paste the token into a ticket, chat or public log. Once the administrator exists, normal website login uses username/password, not the bootstrap token. Keep the `.env` file private even afterward. Do not use `docker compose config` without `--quiet` when sharing command output; it can reveal secrets.
+Open `http://127.0.0.1:8086/login` (or the selected port). Create the first administrator directly from the website with a username and password. **No token, environment file or command-line account creation is required.** Registration then closes. If you enable public HTTPS access before the first account exists, a stranger could claim ownership: complete setup on a trusted or access-restricted installation first. Optional `.env` networking settings should still be treated as private; use `docker compose config --quiet` when sharing command output.
 
 ## 3. Apply the agency's identity
 
@@ -48,13 +49,13 @@ Open **Profile & settings → Branding & white-label settings**, set the busines
 
 ## 4. Preserve data on upgrades
 
-Docker Compose uses the persistent named `audits` volume scoped to that installation's Compose project. Back up the SQLite database (including any WAL files) with the app stopped, test a restore separately, then deploy updated code with `docker compose up --build -d`. **Never use `docker compose down -v` or `docker volume rm` for routine upgrades**; those operations delete the stored audits, customers and branding. Back up `.env` separately in a secure secret store. Each installation must have an independent volume and credentials.
+Docker Compose uses the persistent named `audits` volume scoped to that installation's Compose project. Back up the SQLite database (including any WAL files) with the app stopped, test a restore separately, then deploy updated code with `docker compose up --build -d`. **Never use `docker compose down -v` or `docker volume rm` for routine upgrades**; those operations delete the stored audits, customers and branding. Back up any optional `.env` networking settings separately if used. Each installation must have an independent volume and credentials.
 
 ## 5. Acceptance before customer use
 
 Verify login and account roles, one authorized real-site scan, HTML export/report persistence, branded customer account, update/restart persistence, and restricted network access. The existing hosted Vercel proof remains separate and has not yet passed authenticated live-scan acceptance. Do not claim WCAG certification, a completed security assessment, public-host readiness, or validated pricing from this installer.
 
-**Troubleshooting:** `docker compose config --quiet` validates values without revealing them. If the configured port is occupied, choose another with a fresh installation or edit the private `.env` after preserving a backup. If an existing `.env` is present, the installer refuses to touch it. For a second agency, use another directory and a different host port so Compose creates a distinct project and named volume.
+**Troubleshooting:** `docker compose config --quiet` validates values without revealing them. If the configured port is occupied, choose another with a fresh installation or edit the private `.env` after preserving a backup. If an existing optional `.env` is present, the helper refuses to touch it. For a second agency, use another directory and a different host port so Compose creates a distinct project and named volume.
 
 ## Verified validation environment
 
