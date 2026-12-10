@@ -8,6 +8,10 @@
 
 Private accessibility audit toolkit and customer portal. Scan authorized pages with Chromium + axe-core, review findings/manual checks, export JSON and compare same-page before/after scans. Website repairs are performed separately. Automated results are not certification of WCAG or legal compliance.
 
+## Install a white-label agency instance
+
+Use `python3 scripts/agency-setup.py --allowed-origin https://approved-client.example` on a fresh checkout to generate a private, owner-only `.env` with a new first-administrator setup secret. This does not modify or restart an existing installation; it refuses to overwrite `.env`. Then run `docker compose config --quiet && docker compose up --build -d` and configure branding under Profile & settings. See the complete [agency installation guide](docs/AGENCY_INSTALL.md) for safe localhost/LAN/HTTPS-proxy options, backups, named volumes, and customer-ready release gates. The current installer does not configure TLS or custom domains.
+
 ## Local start
 Copy `.env.example` to `.env`, set a random `API_TOKEN` (at least 32 characters) **for first-administrator setup**, then `docker compose up --build -d`. Open http://localhost:8086. For a fresh installation, use the operator token once on **Create administrator account** to choose a username and password. Existing audits are assigned to this first administrator. Thereafter, sign in with your username/password; no token entry or browser token storage is required. Sessions last eight hours and survive service restart. The existing Mac instance is initialized separately; credentials are not committed here.
 

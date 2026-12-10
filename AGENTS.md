@@ -25,3 +25,8 @@ Read [`docs/PUBLIC_COMMUNITY_SETUP.md`](docs/PUBLIC_COMMUNITY_SETUP.md) before a
 ## White-label commercialization requirement
 
 Do not hardcode the vendor's name into primary customer UI, login pages, page titles or report headers. Use the persistent `brand_settings` installation profile from `src/branding.js` and preserve administrator-only updates, strict logo MIME/signature/size checks, readable color contrast and correct HTML escaping. Treat the source MIT license and distinct third-party notices as non-removable legal obligations, but keep credit in secondary legal/footer areas. A per-installation brand is not equivalent to multi-tenant branding. Validate Docker and hosted persistence, cross-account access controls, and actual report outputs before claiming readiness. See `docs/WHITE_LABEL.md`.
+
+
+## Agency packaging
+
+Use `scripts/agency-setup.py` and `docs/AGENCY_INSTALL.md` for repeatable new Docker installations. The installer must never overwrite `.env`, print credentials, loosen private-network scanning controls, delete volumes, or configure public exposure by default. Keep each agency installation independent with its own Compose project and SQLite volume. Actual HTTPS domains and certs require separate verified proxy configuration. Include security and installer regression tests in normal CI, preserve the MIT license and third-party notices, and do not claim customer readiness without a real authenticated scan.

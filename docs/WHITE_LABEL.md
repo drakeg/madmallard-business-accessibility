@@ -4,7 +4,7 @@
 
 An agency can run a dedicated Docker Compose installation or a dedicated Vercel + Turso/Postgres deployment. Every user of that installation sees the same agency brand. **This is not yet a multi-tenant SaaS** with separate agency identities, billing, custom domains, or delegated agency administrators. Do not promise those capabilities to pilots.
 
-1. Deploy the application using [README.md](../README.md) and complete the one-time administrator bootstrap.
+1. Deploy a dedicated agency instance using the [agency installation guide](AGENCY_INSTALL.md) and complete the one-time administrator bootstrap.
 2. Sign in as the administrator and choose **Profile & settings → Branding & white-label settings**.
 3. Set the agency/business name, customer-facing product name, two accessible colors and an optional support email. Upload a PNG, JPEG or WebP logo. It is resized in-browser and stored as a bounded data URI in the installation's existing database; no external image host is used.
 4. Save branding. The login screen, dashboard navigation, customer portal, browser titles, support contact in the footer and newly downloaded detailed HTML reports use the saved identity. Generic navigation/footer links inherit the primary color; semantic error/success status colors remain separate. **Existing audit findings and evidence remain unchanged.** Reports are rendered using the current saved brand when downloaded.

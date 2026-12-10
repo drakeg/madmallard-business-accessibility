@@ -5,7 +5,7 @@ Project scope: this repository only. Align changes with [SPRINTS.md](SPRINTS.md)
 | Priority | Item | Status | Acceptance criteria |
 | --- | --- | --- | --- |
 | P0 | Recover interrupted Vercel scans | PRs #10/#17/#23/#24 merged; live validation pending | Stale running scans become failed; completed records and notes untouched; cloud preview checked |
-| P0 | Run authenticated real hosted scan | Production admin setup pending; hosted history-clear race fix in progress | Approved website scanned, results survive reload, printable report downloads, errors are visible |
+| P0 | Run authenticated real hosted scan | Production first-admin setup still pending; history-clear fix merged in PR #25 | Approved website scanned, results survive reload, printable report downloads, errors are visible |
 | P0 | Test report authorization | Integration coverage merged in PR #16; live proof pending | Automated customer-isolation tests reject unrelated report/detail/export/compare and all customer writes |
 | P1 | Repository standards and verified README badges | Merged PR #11 | All standards docs, scripts, read-only CI, security audit, valid badge check |
 | P1 | LAN Docker smoke and preservation | Pending accessible Docker host | Bind address configurable with `BIND_ADDRESS=0.0.0.0`, healthy container and retained named volume; no public exposure |
@@ -29,9 +29,17 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 
 | Priority | Item | Status | Acceptance criteria |
 | --- | --- | --- | --- |
-| P0 | Installation-wide agency branding | Merged PRs #27/#28; restart persistence regression in review | Database-backed admin GUI; login/dashboard/customer portal/HTML reports branded, safe logo and colors, full tests |
+| P0 | Installation-wide agency branding | Merged PRs #27/#28/#29; installer in progress | Database-backed admin GUI; login/dashboard/customer portal/HTML reports branded, safe logo and colors, full tests |
 | P0 | Live branded customer demonstration | Pending first-admin hosted setup | Deploy, brand, scan approved site, download and reload report as customer |
 | P1 | Custom domain per installation | Planned | Trusted HTTPS ingress/domain mapping documented and tested on selected host; no embedded vendor URL in UI |
 | P1 | Branded email invitations and notifications | Planned, no email service selected | Admin-managed templates, opt-in delivery adapter, no paid provider by default |
 | P2 | PDF export and branded cover | Planned | Reproducible print/PDF output with accessibility evidence and required legal notices |
 | P2 | Multi-agency SaaS / tenant branding | Deferred | Isolated agency tenants, authorization, quota, billing and migrations verified |
+
+## Agency distribution
+
+| Priority | Item | Status | Acceptance criteria |
+| --- | --- | --- | --- |
+| P1 | Self-hosted agency installer | In progress | Independent private config, safe bootstrap secret, explicit LAN opt-in and repeatable Compose project setup |
+| P1 | Deployment validation | Isolated Docker image built, healthy and restarted; authenticated first-admin pilot pending | Fresh project starts with own volume; owner bootstrap, brand and restart persistence tested without modifying operator data |
+| P1 | Custom HTTPS domain integration | Planned | Verified reverse proxy config and secure cookies with public TLS; no automatic paid resources |
