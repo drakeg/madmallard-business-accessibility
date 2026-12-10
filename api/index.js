@@ -7,8 +7,9 @@ import {printableReport} from '../src/report.js';
 import {parseTarget,compare} from '../src/policy.js';
 import {SCAN_LEASE_MS,recoverInterruptedScans,clearAuditsWhenIdle} from '../src/cloud-scan-lifecycle.js';
 import {runCloudScan} from '../src/cloud-scan-runner.js';
+import {validateBrand,readBrandRow} from '../src/branding.js';
 
-const staticFiles={'/':'index.html','/index.html':'index.html','/login':'account.html','/profile':'account.html','/app.js':'app.js','/account.js':'account.js','/dashboard.js':'dashboard.js','/scan-feedback.js':'scan-feedback.js','/guidance.js':'guidance.js','/style.css':'style.css','/daisyui.css':'daisyui.css','/third-party-notices':'third-party-notices.txt'};
+const staticFiles={'/':'index.html','/index.html':'index.html','/login':'account.html','/profile':'account.html','/app.js':'app.js','/account.js':'account.js','/dashboard.js':'dashboard.js','/scan-feedback.js':'scan-feedback.js','/brand-client.js':'brand-client.js','/guidance.js':'guidance.js','/style.css':'style.css','/daisyui.css':'daisyui.css','/third-party-notices':'third-party-notices.txt'};
 const contentType=path=>path.endsWith('.js')?'text/javascript; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':path==='/third-party-notices'?'text/plain; charset=utf-8':'text/html; charset=utf-8';
 const send=(res,status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
 const respondHtml=(res,html,name)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Disposition':`attachment; filename="${name}"`,'Cache-Control':'no-store','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"});res.end(html);};
@@ -29,7 +30,7 @@ async function scheduleScan(db,a,origins){
 }
 
 export default async function handler(req,res){
- res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'");
+ res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'");
  try{
   const routed=new URL(req.url||'/','http://local.invalid');const path='/'+String(routed.searchParams.get('__path')||'').replace(/^\/+/, '');
   const pathname=routed.searchParams.has('__path')?path:new URL(req.url,'http://local.invalid').pathname;
@@ -41,6 +42,7 @@ export default async function handler(req,res){
   const db=await database();
   const host=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
   if(['POST','PUT','PATCH','DELETE'].includes(method)&&(req.headers.origin!==undefined&&req.headers.origin!==`https://${host}`||req.headers['sec-fetch-site']==='cross-site'))return send(res,403,{error:'Cross-site request blocked'});
+  if(method==='GET'&&pathname==='/api/branding')return send(res,200,{branding:readBrandRow(await one(db,'SELECT body FROM brand_settings WHERE id=1'))});
   if(method==='GET'&&pathname==='/api/auth/status'){const row=await one(db,'SELECT COUNT(*) AS n FROM users');const needsSetup=Number(row.n)===0;return send(res,200,{needsSetup,setupAvailable:!needsSetup||Boolean(process.env.ADMIN_SETUP_TOKEN?.length>=32)});}
   if(method==='POST'&&['/api/auth/setup','/api/auth/login'].includes(pathname)){
    const b=await body(req),username=String(b.username||'').trim().toLowerCase(),ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'unknown').split(',')[0];
@@ -62,6 +64,12 @@ export default async function handler(req,res){
   if(['POST','PUT','PATCH','DELETE'].includes(method)&&!verifyCsrf(req,account))return send(res,403,{error:'Session verification failed; sign in again'});
   const admin=account.user.role==='admin';
   if(method==='GET'&&pathname==='/api/me')return send(res,200,{user:publicUser(account.user),csrf:account.session?.csrf||null});
+  if(method==='PUT'&&pathname==='/api/branding'){
+   if(!admin)return send(res,403,{error:'Administrator access required'});
+   const branding=validateBrand(await body(req));
+   await execute(db,'INSERT INTO brand_settings(id,body) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',[JSON.stringify(branding)]);
+   return send(res,200,{branding});
+  }
   if(method==='POST'&&pathname==='/api/auth/logout'){await logout(db,account.session,res);return send(res,200,{ok:true});}
   if(method==='PATCH'&&pathname==='/api/profile'){
    const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>100)throw new Error('Name must be 1–100 characters');
@@ -116,7 +124,7 @@ export default async function handler(req,res){
   const match=pathname.match(/^\/api\/audits\/([a-f0-9-]+)(\/export|\/report\.html|\/lighthouse\.html)?$/);
   if(match){const a=await getAudit(db,match[1]);if(!canSee(account,a))return send(res,404,{error:'Audit not found'});
    if(method==='GET'){
-    if(match[2]==='/report.html')return respondHtml(res,printableReport(a),`audit-${a.id}.html`);
+    if(match[2]==='/report.html')return respondHtml(res,printableReport(a,readBrandRow(await one(db,'SELECT body FROM brand_settings WHERE id=1'))),`audit-${a.id}.html`);
     if(match[2]==='/lighthouse.html')return send(res,404,{error:'Lighthouse is not available on this platform'});
     return send(res,200,enrichAudit(a));
    }

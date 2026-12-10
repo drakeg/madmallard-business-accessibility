@@ -24,3 +24,14 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 - [ ] Enable live GitHub Wiki after explicit public visibility approval (currently unavailable on private GitHub plan)
 - [ ] Complete account-level GitHub Sponsors enrollment and validate destination before adding `.github/FUNDING.yml`
 - [ ] Perform secrets, history, customer-data and third-party MIT/license-compliance review before any public release (source MIT license in PR #22; documentation consistency covered by CI)
+
+## White-label commercialization backlog
+
+| Priority | Item | Status | Acceptance criteria |
+| --- | --- | --- | --- |
+| P0 | Installation-wide agency branding | Implementation PR in review | Database-backed admin GUI; login/dashboard/customer portal/HTML reports branded, safe logo and colors, full tests |
+| P0 | Live branded customer demonstration | Pending first-admin hosted setup | Deploy, brand, scan approved site, download and reload report as customer |
+| P1 | Custom domain per installation | Planned | Trusted HTTPS ingress/domain mapping documented and tested on selected host; no embedded vendor URL in UI |
+| P1 | Branded email invitations and notifications | Planned, no email service selected | Admin-managed templates, opt-in delivery adapter, no paid provider by default |
+| P2 | PDF export and branded cover | Planned | Reproducible print/PDF output with accessibility evidence and required legal notices |
+| P2 | Multi-agency SaaS / tenant branding | Deferred | Isolated agency tenants, authorization, quota, billing and migrations verified |

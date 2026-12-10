@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id);let csrf=null;let me=null;let needsSetup=false;
+const $=id=>document.getElementById(id);let csrf=null;let me=null;let needsSetup=false;let currentBrand=null;let pendingLogo=null;
 function message(text,type='info'){
  const el=$('account-message');el.textContent=text;el.dataset.state=type;el.setAttribute('role',type==='error'?'alert':'status');
 }
@@ -16,7 +16,56 @@ async function api(path,options={}){
 }
 
 async function customers(){const data=await api('/api/customers');$('customers-list').replaceChildren();for(const user of data.customers){const p=document.createElement('p');p.textContent=`${user.name} · ${user.username} · ${user.role}`;$('customers-list').append(p);}}
-async function profile(){const result=await api('/api/me');me=result.user;csrf=result.csrf;$('login-panel').hidden=true;$('profile-panel').hidden=false;$('page-title').textContent='Profile & settings';$('account-identity').textContent=`${me.username} · ${me.role}`;$('profile-name').value=me.name;$('token-state').textContent=me.hasToken?'An API token is configured.':'No API token configured; website sign-in works without one.';if(me.role==='admin'){$('customers-panel').hidden=false;await customers();}}
+async function compressedLogo(file){
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Use a PNG, JPEG or WebP logo');
+ if(file.size>3*1024*1024)throw new Error('Logo source must be smaller than 3 MB');
+ const url=URL.createObjectURL(file);
+ try{
+  const image=new Image();image.src=url;await image.decode();
+  if(!image.naturalWidth||!image.naturalHeight)throw new Error('Invalid image');
+  const canvas=document.createElement('canvas');const scale=Math.min(1,320/image.naturalWidth,120/image.naturalHeight);
+  canvas.width=Math.max(1,Math.floor(image.naturalWidth*scale));canvas.height=Math.max(1,Math.floor(image.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  for(const quality of [.85,.65,.45,.3]){
+   const data=canvas.toDataURL('image/webp',quality);
+   if(data.startsWith('data:image/webp;base64,')&&data.length<22000)return data;
+  }
+  throw new Error('Logo is too detailed. Choose a smaller or simpler image (16 KB maximum).');
+ }finally{URL.revokeObjectURL(url);}
+}
+async function loadBrandEditor(){
+ currentBrand=(await api('/api/branding')).branding;
+ $('branding-panel').hidden=false;
+ $('brand-business').value=currentBrand.businessName;
+ $('brand-product').value=currentBrand.productName;
+ $('brand-primary').value=currentBrand.primaryColor;
+ $('brand-accent').value=currentBrand.accentColor;
+ $('brand-email').value=currentBrand.supportEmail;
+ $('brand-logo-remove').checked=false;
+ pendingLogo=null;
+ const preview=$('brand-logo-preview');preview.hidden=!currentBrand.logoDataUrl;if(currentBrand.logoDataUrl)preview.src=currentBrand.logoDataUrl;
+}
+$('brand-logo-upload').onchange=async()=>{
+ try{
+  const file=$('brand-logo-upload').files[0];if(!file)return;
+  pendingLogo=await compressedLogo(file);$('brand-logo-preview').src=pendingLogo;$('brand-logo-preview').hidden=false;$('brand-logo-remove').checked=false;
+  message('Logo prepared. Save branding to publish it.');
+ }catch(error){pendingLogo=null;$('brand-logo-upload').value='';message(error.message,'error');}
+};
+$('branding-form').onsubmit=async event=>{
+ event.preventDefault();const submit=$('branding-form').querySelector('[type=submit]');submit.disabled=true;
+ try{
+  const branding={businessName:$('brand-business').value,productName:$('brand-product').value,primaryColor:$('brand-primary').value,accentColor:$('brand-accent').value,supportEmail:$('brand-email').value,logoDataUrl:$('brand-logo-remove').checked?'':pendingLogo??currentBrand.logoDataUrl};
+  const saved=await api('/api/branding',{method:'PUT',body:JSON.stringify(branding)});
+  currentBrand=saved.branding;pendingLogo=null;$('brand-logo-upload').value='';$('brand-logo-remove').checked=false;
+  $('brand-logo-preview').hidden=!currentBrand.logoDataUrl;
+  if(currentBrand.logoDataUrl)$('brand-logo-preview').src=currentBrand.logoDataUrl;
+  window.dispatchEvent(new CustomEvent('branding-updated',{detail:currentBrand}));
+  message('Branding saved for the dashboard, login pages and future report downloads.','success');
+ }catch(error){message(error.message,'error');}
+ finally{submit.disabled=false;}
+};
+async function profile(){const result=await api('/api/me');me=result.user;csrf=result.csrf;$('login-panel').hidden=true;$('profile-panel').hidden=false;$('page-title').textContent='Profile & settings';$('account-identity').textContent=`${me.username} · ${me.role}`;$('profile-name').value=me.name;$('token-state').textContent=me.hasToken?'An API token is configured.':'No API token configured; website sign-in works without one.';if(me.role==='admin'){$('customers-panel').hidden=false;await customers();await loadBrandEditor();}}
 $('login-form').onsubmit=async e=>{
  e.preventDefault();const button=$('submit-login');button.disabled=true;
  const original=button.textContent;button.textContent=needsSetup?'Creating account…':'Signing in…';
