@@ -59,3 +59,7 @@ Verify login and account roles, one authorized real-site scan, HTML export/repor
 ## Verified validation environment
 
 A disposable Compose project named `mm-agency-package-validation` was built and launched on the connected Mac using its own `audits` volume and loopback port 18096. The health endpoint returned 200, `/api/auth/status` reported first-admin setup required and `/api/branding` returned default settings. After a container restart and the health transition to ready, those endpoints were verified again. Dependency installation reported zero vulnerabilities. **No real administrator, authorized scan or customer login was exercised in this isolated Docker check**, and this test is not evidence of a complete hosted Vercel scan. Application-level authenticated branding and customer isolation are covered in the existing browser/API regression tests. The operator's existing Docker projects were not modified.
+
+## Continuous validation
+
+The repository CI standards job validates both the optional Compose overlay and the pinned Caddyfile with synthetic domain/contact variables in a throwaway container. This check never starts a public listener, obtains a certificate or proves real public DNS/TLS behavior; it guards against packaging regressions while keeping live domain authorization separate.

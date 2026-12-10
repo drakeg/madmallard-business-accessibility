@@ -76,7 +76,8 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 ## Sprint 4C — Opt-in customer domain ingress (active)
 
 - [x] Add an optional Compose overlay with pinned Caddy 2.10.2 Alpine, HTTPS reverse proxy, preserved project-specific ACME storage, and forced secure cookies (PR in review).
-- [x] Add strict hostname/email preflight tests and verify the Caddy configuration in a throwaway container without exposing ports (PR in review).
+- [x] Add strict hostname/email preflight tests and verify the Caddy configuration in a throwaway container without exposing ports (PR #31).
+- [x] Enforce overlay validation automatically in GitHub CI, without deploying or issuing certificates (PR under review).
 - [ ] Configure a real customer-owned public DNS domain and verify HTTPS certificate/redirects, safe cookie sessions, customer branding and report access (requires domain/network authorization).
 
 **Acceptance:** the default install remains loopback-only; public ingress requires explicit overlay invocation. No live certificate or public endpoint is claimed until proven.
