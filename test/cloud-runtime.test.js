@@ -8,6 +8,7 @@ import handler from '../api/index.js';
 import {database,execute,one,normalizeCloudSql} from '../src/cloud-db.js';
 import {SCAN_LEASE_MS,recoverInterruptedScans,setScanProgress,finishScan,clearAuditsWhenIdle} from '../src/cloud-scan-lifecycle.js';
 import {runCloudScan} from '../src/cloud-scan-runner.js';
+import {DEFAULT_BRAND} from '../src/branding.js';
 const dir=mkdtempSync(join(tmpdir(),'mm-vercel-test-'));
 process.env.LIBSQL_URL='file:'+join(dir,'test.sqlite');
 process.env.ADMIN_SETUP_TOKEN='a'.repeat(64);
@@ -40,6 +41,35 @@ try{
   const update=await request('/api/profile?__path=api/profile',{method:'PATCH',json:{name:'Changed'},headers:{cookie,'x-csrf-token':csrf}});assert.equal(update.status,200);
   const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',json:{username:base.username,password:base.password}});assert.equal(login.status,200,login.body);assert.equal(login.json().user.hasToken,false);
   const noSecondSetup=await request('/api/auth/setup?__path=api/auth/setup',{method:'POST',json:{...base,username:'attacker',bootstrapToken:process.env.ADMIN_SETUP_TOKEN}});assert.equal(noSecondSetup.status,409);
+ });
+ test('white-label profile persists in Turso-compatible storage and restricts edits to admin',async()=>{
+  const initial=await request('/api/branding?__path=api/branding');
+  assert.equal(initial.status,200);assert.equal(initial.json().branding.productName,DEFAULT_BRAND.productName);
+  const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',headers:{'x-forwarded-for':'198.51.100.210'},json:{username:'owner',password:'a very long password 123'}});
+  assert.equal(login.status,200,login.body);
+  const headers={cookie:login.headers['set-cookie'].split(';')[0],'x-csrf-token':login.json().csrf};
+  const brand={...DEFAULT_BRAND,businessName:'Acme Web Studio',productName:'Acme Audit Portal',primaryColor:'#124d39',accentColor:'#65400a',supportEmail:'help@acme.test'};
+  assert.equal((await request('/api/branding?__path=api/branding',{method:'PUT',json:brand})).status,401);
+  assert.equal((await request('/api/branding?__path=api/branding',{method:'PUT',headers:{cookie:headers.cookie},json:brand})).status,403);
+  assert.equal((await request('/api/branding?__path=api/branding',{method:'PUT',headers,json:{...brand,logoDataUrl:'data:image/svg+xml;base64,PHN2Zz4='}})).status,400);
+  const update=await request('/api/branding?__path=api/branding',{method:'PUT',headers,json:brand});
+  assert.equal(update.status,200,update.body);
+  assert.deepEqual((await request('/api/branding?__path=api/branding')).json().branding,brand);
+  assert.match(normalizeCloudSql('SELECT body FROM brand_settings WHERE id=1'),/mm_audit\.brand_settings/);
+  const db=await database();
+  const owner=await one(db,'SELECT id FROM users WHERE username=?',['owner']);
+  const id='abcd1234-0000-4000-8000-123456789abc';
+  await execute(db,'INSERT INTO audits(id,body) VALUES (?,?)',[id,JSON.stringify({id,url:'https://example.org/',ownerId:owner.id,state:'complete',createdAt:new Date().toISOString(),findings:[],incomplete:[],manual:{}})]);
+  const report=await request('/api/audits/'+id+'/report.html?__path=api/audits/'+id+'/report.html',{headers});
+  assert.equal(report.status,200);assert.match(report.body,/Acme Audit Portal report/);assert.match(report.body,/Acme Web Studio/);
+  const user=await request('/api/customers?__path=api/customers',{method:'POST',headers,json:{username:'branding_customer',name:'Branding Customer',password:'sample test password 12345'}});
+  assert.equal(user.status,201,user.body);
+  const customerLogin=await request('/api/auth/login?__path=api/auth/login',{method:'POST',headers:{'x-forwarded-for':'198.51.100.211'},json:{username:'branding_customer',password:'sample test password 12345'}});
+  assert.equal(customerLogin.status,200);
+  const customerHeaders={cookie:customerLogin.headers['set-cookie'].split(';')[0],'x-csrf-token':customerLogin.json().csrf};
+  assert.equal((await request('/api/branding?__path=api/branding',{method:'PUT',headers:customerHeaders,json:DEFAULT_BRAND})).status,403);
+  assert.equal((await request('/api/branding?__path=api/branding')).json().branding.businessName,'Acme Web Studio');
+  assert.equal((await request('/brand-client.js?__path=brand-client.js')).status,200);
  });
  test('cloud backend requires permission and blocks local URL targets',async()=>{
   const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',json:{username:'owner',password:'a very long password 123'}});const cookie=login.headers['set-cookie'].split(';')[0],csrf=login.json().csrf;
@@ -86,7 +116,7 @@ try{
   for(let n=0;n<2;n++){
    const report=await request(reportPath,{headers:{cookie}});
    assert.equal(report.status,200);
-   assert.match(report.body,/Accessibility, SEO & Lighthouse report/);
+   assert.match(report.body,/<h1>[^<]+ report<\/h1>/);
    assert.match(report.headers['content-disposition'],/attachment/);
    const detail=await request('/api/audits/aabbccdd-0011-4a22-aa33-445566778899?__path=api/audits/aabbccdd-0011-4a22-aa33-445566778899',{headers:{cookie}});
    assert.equal(detail.status,200);
@@ -230,7 +260,7 @@ try{
   const detail=await request('/api/audits/'+report.id+'?__path=api/audits/'+report.id,{headers});
   assert.equal(detail.status,200);assert.equal(detail.json().state,'complete');
   const html=await request('/api/audits/'+report.id+'/report.html?__path=api/audits/'+report.id+'/report.html',{headers});
-  assert.equal(html.status,200);assert.match(html.body,/Checking accessibility|Accessibility, SEO & Lighthouse report/);
+  assert.equal(html.status,200);assert.match(html.body,/<h1>[^<]+ report<\/h1>/);
   const fail=await seed('feed2222-2222-4333-8444-555566667777');
   const logged=[];
   await runCloudScan(db,fail,[],async()=>{throw new Error('Browser launch fixture failed');},{logger:{warn:()=>{},error:(...args)=>logged.push(args.join(' '))}});

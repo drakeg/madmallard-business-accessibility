@@ -7,3 +7,6 @@ data/
 *.tfvars
 !*.tfvars.example
 artifacts/
+
+__pycache__/
+*.pyc

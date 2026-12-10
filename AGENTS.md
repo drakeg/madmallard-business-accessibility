@@ -20,3 +20,8 @@ Use repository branches and reviewable PRs; honor branch protections, required r
 ## Public community publishing
 
 Read [`docs/PUBLIC_COMMUNITY_SETUP.md`](docs/PUBLIC_COMMUNITY_SETUP.md) before any GitHub Wiki, Discussion, or funding change. Preserve repository privacy until the owner expressly approves a public transition. Keep `docs/wiki/*.md` as reviewed Wiki source pages; publish them only after the GitHub Wiki becomes available. Maintain Discussions categories and never publish customer content. Do not create `.github/FUNDING.yml` with a nonfunctional GitHub Sponsors destination; verify enrollment first. GitHub Sponsors requires account-level payout/tax enrollment and cannot be enabled by a repository source change alone.
+
+
+## White-label commercialization requirement
+
+Do not hardcode the vendor's name into primary customer UI, login pages, page titles or report headers. Use the persistent `brand_settings` installation profile from `src/branding.js` and preserve administrator-only updates, strict logo MIME/signature/size checks, readable color contrast and correct HTML escaping. Treat the source MIT license and distinct third-party notices as non-removable legal obligations, but keep credit in secondary legal/footer areas. A per-installation brand is not equivalent to multi-tenant branding. Validate Docker and hosted persistence, cross-account access controls, and actual report outputs before claiming readiness. See `docs/WHITE_LABEL.md`.
