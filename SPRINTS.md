@@ -63,3 +63,12 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [ ] Extend with hosted custom domains, optional branded email and PDF export as later work only after customer validation.
 
 **Acceptance:** nontechnical admin saves identity in GUI; changes survive restart, appear across pages/reports for every user of that installation; read-only customers cannot alter settings; test suites pass on both runtimes.
+
+## Sprint 4B — Repeatable agency deployment (active)
+
+- [x] Implement an additive, non-overwriting, private-config installer for separate Docker agency installations, including generated bootstrap secret, chosen port and scoped permitted origins (PR in review).
+- [x] Add automated validation for configuration safety, secret non-disclosure, LAN opt-in, origin injection and refusal to overwrite existing configuration (PR in review).
+- [x] Build and boot an isolated Docker Compose project on 127.0.0.1:18096 with its own named SQLite volume; health, setup-status and branding endpoints pass before and after restart (first-admin/customer flow still a separate gate).
+- [ ] Validate a real custom-domain HTTPS proxy separately; no automatic DNS/certificate provisioning is promised.
+
+**Acceptance:** a new customer receives a reproducible install, self-managed brand, database isolation and upgrade/backup instructions; no unapproved networking, costs or customer-data changes.
