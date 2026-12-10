@@ -81,3 +81,10 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [ ] Configure a real customer-owned public DNS domain and verify HTTPS certificate/redirects, safe cookie sessions, customer branding and report access (requires domain/network authorization).
 
 **Acceptance:** the default install remains loopback-only; public ingress requires explicit overlay invocation. No live certificate or public endpoint is claimed until proven.
+
+## Sprint 4E — GUI scan-origin policy (active)
+
+- [x] Add admin-only database-backed allowed-site settings, visible in Profile without console or environment-variable changes (PR in review).
+- [x] Enforce policy on both local Docker and hosted scan routes; preserve existing host restrictions as an upgrade fallback until saved (PR in review).
+- [x] Test invalid URL rejection, CSRF, cross-role access and persisted hosted policy (PR in review).
+- [ ] Complete live hosted setup and authorized scan after protecting initial administrator signup.

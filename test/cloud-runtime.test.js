@@ -71,6 +71,26 @@ try{
   assert.equal((await request('/api/branding?__path=api/branding')).json().branding.businessName,'Acme Web Studio');
   assert.equal((await request('/brand-client.js?__path=brand-client.js')).status,200);
  });
+ test('administrator saves allowed origins to persistent hosted settings and customers cannot edit them',async()=>{
+  const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',headers:{'x-forwarded-for':'198.51.100.240'},json:{username:'owner',password:'a very long password 123'}});
+  assert.equal(login.status,200);const headers={cookie:login.headers['set-cookie'].split(';')[0],'x-csrf-token':login.json().csrf};
+  assert.equal((await request('/api/scan-settings?__path=api/scan-settings')).status,401);
+  assert.equal((await request('/api/scan-settings?__path=api/scan-settings',{method:'PUT',headers:{cookie:headers.cookie},json:{allowedOrigins:['https://example.org']}})).status,403);
+  assert.equal((await request('/api/scan-settings?__path=api/scan-settings',{method:'PUT',headers,json:{allowedOrigins:['https://example.org/']}})).status,400);
+  const save=await request('/api/scan-settings?__path=api/scan-settings',{method:'PUT',headers,json:{allowedOrigins:['https://example.org']}});
+  assert.equal(save.status,200,save.body);
+  assert.deepEqual((await request('/api/scan-settings?__path=api/scan-settings',{headers})).json().settings.allowedOrigins,['https://example.org']);
+  assert.deepEqual((await request('/api/audits?__path=api/audits',{headers})).json().allowedOrigins,['https://example.org']);
+  const db=await database();assert.equal(JSON.parse((await one(db,'SELECT body FROM scan_settings WHERE id=1')).body).allowedOrigins[0],'https://example.org');
+  const outside=await request('/api/audits?__path=api/audits',{method:'POST',headers,json:{url:'https://other.example/',permissionConfirmed:true,includeLighthouse:false}});
+  assert.equal(outside.status,400);
+  const customerLogin=await request('/api/auth/login?__path=api/auth/login',{method:'POST',headers:{'x-forwarded-for':'198.51.100.241'},json:{username:'branding_customer',password:'sample test password 12345'}});
+  assert.equal(customerLogin.status,200);
+  const customer={cookie:customerLogin.headers['set-cookie'].split(';')[0],'x-csrf-token':customerLogin.json().csrf};
+  assert.equal((await request('/api/scan-settings?__path=api/scan-settings',{headers:customer})).status,403);
+  assert.equal((await request('/api/scan-settings?__path=api/scan-settings',{method:'PUT',headers:customer,json:{allowedOrigins:[]}})).status,403);
+  assert.deepEqual((await request('/api/audits?__path=api/audits',{headers:customer})).json().allowedOrigins,[]);
+ });
  test('cloud backend requires permission and blocks local URL targets',async()=>{
   const login=await request('/api/auth/login?__path=api/auth/login',{method:'POST',json:{username:'owner',password:'a very long password 123'}});const cookie=login.headers['set-cookie'].split(';')[0],csrf=login.json().csrf;
   const body={url:'http://127.0.0.1/',permissionConfirmed:true,includeLighthouse:false};

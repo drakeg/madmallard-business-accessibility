@@ -37,3 +37,8 @@ Use `scripts/agency-setup.py` and `docs/AGENCY_INSTALL.md` for repeatable new Do
 Do not enable `compose.https.yaml` automatically or in default/local tests. Verify `AGENCY_DOMAIN` and `ACME_EMAIL` using `scripts/validate-agency-domain.py`; no wildcard/private/test domain, protocol, path, or port. Keep the backend port loopback-bound, require HTTPS secure cookies and project-isolated Caddy ACME volumes. Validate config without starting a public listener; live certificate issuance, firewall/DNS and Internet exposure require explicit operator approval. Preserve data during proxy changes.
 
 Agency custom-domain config validation is a read-only GitHub CI check: it may parse Compose and use `caddy validate` in an ephemeral container, but must never invoke `docker compose up`, expose ports, request certificates or write production secrets in CI.
+
+
+## Admin-managed scan configuration
+
+The `scan_settings` singleton is the source of truth for allowed scan origins after the admin saves it in Profile. Absent settings preserve legacy host-supplied restrictions for upgrades. Do not silently ignore saved policies or let customers change them. Validate exact HTTP(S) origins, maintain scan permission confirmations, deny private-network targets in shared/cloud deployments, and preserve CSRF and tenant access checks. Prefer this GUI over future environment-variable setup requirements.
