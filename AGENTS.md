@@ -42,3 +42,7 @@ Agency custom-domain config validation is a read-only GitHub CI check: it may pa
 ## First-run onboarding (token-free)
 
 Normal Docker installation requires no `.env`: run Compose, visit `/login`, and create the first administrator. The first account wins once, registration closes, and later users are created by an admin. The hosted first-account insert must remain atomic under concurrent requests. Do not reintroduce `API_TOKEN`/`ADMIN_SETUP_TOKEN` as setup requirements. Warn operators that an Internet-reachable unclaimed installation can be seized; provision database infrastructure through the host integration and claim the admin while access restricted. Retain optional per-user API keys for programmatic integrations.
+
+## Admin-managed scan configuration
+
+The `scan_settings` singleton is the source of truth for allowed scan origins after the admin saves it in Profile. Absent settings preserve legacy host-supplied restrictions for upgrades. Do not silently ignore saved policies or let customers change them. Validate exact HTTP(S) origins, maintain scan permission confirmations, deny private-network targets in shared/cloud deployments, and preserve CSRF and tenant access checks. Prefer this GUI over future environment-variable setup requirements.

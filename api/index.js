@@ -8,13 +8,15 @@ import {parseTarget,compare} from '../src/policy.js';
 import {SCAN_LEASE_MS,recoverInterruptedScans,clearAuditsWhenIdle} from '../src/cloud-scan-lifecycle.js';
 import {runCloudScan} from '../src/cloud-scan-runner.js';
 import {validateBrand,readBrandRow} from '../src/branding.js';
+import {validateScanSettings,readScanSettings} from '../src/scan-settings.js';
 
 const staticFiles={'/':'index.html','/index.html':'index.html','/login':'account.html','/profile':'account.html','/app.js':'app.js','/account.js':'account.js','/dashboard.js':'dashboard.js','/scan-feedback.js':'scan-feedback.js','/brand-client.js':'brand-client.js','/guidance.js':'guidance.js','/style.css':'style.css','/daisyui.css':'daisyui.css','/third-party-notices':'third-party-notices.txt'};
 const contentType=path=>path.endsWith('.js')?'text/javascript; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':path==='/third-party-notices'?'text/plain; charset=utf-8':'text/html; charset=utf-8';
 const send=(res,status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
 const respondHtml=(res,html,name)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Disposition':`attachment; filename="${name}"`,'Cache-Control':'no-store','Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"});res.end(html);};
 const body=async req=>{let value='';for await(const part of req){value+=part;if(Buffer.byteLength(value)>32768)throw Object.assign(new Error('Request body too large'),{status:413});}try{return JSON.parse(value||'{}');}catch{throw Object.assign(new Error('Invalid JSON body'),{status:400});}};
-const allowedOrigins=()=>String(process.env.ALLOWED_ORIGINS||'').split(',').map(v=>v.trim()).filter(Boolean);
+const legacyOrigins=()=>String(process.env.ALLOWED_ORIGINS||'').split(',').map(v=>v.trim()).filter(Boolean);
+const allowedOrigins=async db=>readScanSettings(await one(db,'SELECT body FROM scan_settings WHERE id=1'),legacyOrigins()).allowedOrigins;
 const currentUser=async(db,account)=>one(db,'SELECT * FROM users WHERE id=?',[account.user.id]);
 const canSee=(account,a)=>a&&(account.user.role==='admin'||a.ownerId===account.user.id);
 const getAudit=async(db,id)=>{const row=await one(db,'SELECT body FROM audits WHERE id=?',[id]);return row?JSON.parse(row.body):null;};
@@ -68,6 +70,15 @@ export default async function handler(req,res){
    await execute(db,'INSERT INTO brand_settings(id,body) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',[JSON.stringify(branding)]);
    return send(res,200,{branding});
   }
+  if(pathname==='/api/scan-settings'){
+   if(!admin)return send(res,403,{error:'Administrator access required'});
+   if(method==='GET')return send(res,200,{settings:{allowedOrigins:await allowedOrigins(db)}});
+   if(method==='PUT'){
+    const settings=validateScanSettings(await body(req));
+    await execute(db,'INSERT INTO scan_settings(id,body) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body',[JSON.stringify(settings)]);
+    return send(res,200,{settings});
+   }
+  }
   if(method==='POST'&&pathname==='/api/auth/logout'){await logout(db,account.session,res);return send(res,200,{ok:true});}
   if(method==='PATCH'&&pathname==='/api/profile'){
    const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>100)throw new Error('Name must be 1–100 characters');
@@ -92,7 +103,7 @@ export default async function handler(req,res){
   if(method==='GET'&&pathname==='/api/audits'){
    await recoverInterruptedScans(db);
    const rows=admin?await all(db,'SELECT body FROM audits ORDER BY rowid DESC LIMIT 100'):await all(db,"SELECT body FROM audits WHERE json_extract(body,'$.ownerId')=? ORDER BY rowid DESC LIMIT 100",[account.user.id]);
-   return send(res,200,{audits:rows.map(r=>auditSummary(JSON.parse(r.body))),allowedOrigins:admin?allowedOrigins():[],localTesting:false,lighthouseAvailable:false});
+   return send(res,200,{audits:rows.map(r=>auditSummary(JSON.parse(r.body))),allowedOrigins:admin?await allowedOrigins(db):[],localTesting:false,lighthouseAvailable:false});
   }
   if(method==='DELETE'&&pathname==='/api/audits'){
    await recoverInterruptedScans(db);
@@ -105,7 +116,7 @@ export default async function handler(req,res){
    const b=await body(req);if(b.permissionConfirmed!==true)throw new Error('Confirm site-owner permission');
    if(typeof b.includeLighthouse!=='boolean'&&b.includeLighthouse!==undefined)throw new Error('Invalid Lighthouse setting');
    if(b.includeLighthouse===true)return send(res,422,{error:'Lighthouse is not enabled on the Vercel runtime. Use the regular axe, SEO and HTML-Validate audit.'});
-   const origins=allowedOrigins(),url=parseTarget(b.url,origins,{localTesting:false}).href;
+   const origins=await allowedOrigins(db),url=parseTarget(b.url,origins,{localTesting:false}).href;
    const {validateTarget}=await import('../src/policy.js');await validateTarget(url,origins);
    const ownerId=b.ownerId||account.user.id;
    if(!await one(db,'SELECT id FROM users WHERE id=?',[ownerId]))throw new Error('Unknown scan owner');

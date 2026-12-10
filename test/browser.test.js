@@ -38,6 +38,9 @@ test('account sign-in, profile, customer assignment and read-only review work on
  await page.getByText('Logo prepared.',{exact:false}).waitFor();
  await page.getByRole('button',{name:'Save branding',exact:true}).click();
  await page.getByText('Branding saved for the dashboard',{exact:false}).waitFor();
+ await page.getByLabel('Approved website origins',{exact:true}).fill('https://fixture.example');
+ await page.getByRole('button',{name:'Save scan settings',exact:true}).click();
+ await page.getByText('Scan origin policy saved.',{exact:false}).waitFor();
  assert.equal(await page.locator('[data-brand-business]').textContent(),'Coastal Web Studio');
  assert.equal(await page.title(),'Account · Coastal Audit Portal');
  assert.equal(await page.locator('[data-brand-support]').getAttribute('href'),'mailto:hello@coastal.example');

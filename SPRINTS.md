@@ -88,3 +88,10 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [x] Remove mandatory Compose `.env` and installer-generated login secrets. Keep optional networking overrides separate from application setup (PR in review).
 - [ ] Verify actual Docker first-account creation without configuration and hosted first-account setup behind access restrictions.
 - [ ] Move additional safe origin/network configuration into the administrator GUI rather than environment variables.
+
+## Sprint 4E — GUI scan-origin policy (active)
+
+- [x] Add admin-only database-backed allowed-site settings, visible in Profile without console or environment-variable changes (PR in review).
+- [x] Enforce policy on both local Docker and hosted scan routes; preserve existing host restrictions as an upgrade fallback until saved (PR in review).
+- [x] Test invalid URL rejection, CSRF, cross-role access and persisted hosted policy (PR in review).
+- [ ] Complete live hosted setup and authorized scan after protecting initial administrator signup.

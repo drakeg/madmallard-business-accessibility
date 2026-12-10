@@ -8,10 +8,12 @@ import {Store} from './store.js';
 import {scan} from './scanner.js';
 import {compare,parseTarget} from './policy.js';
 import {validateBrand,readBrandRow} from './branding.js';
+import {validateScanSettings,readScanSettings} from './scan-settings.js';
 const localTesting=process.env.LOCAL_TESTING==='true';
-const origins=(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
-for(const origin of origins) if(new URL(origin).origin!==origin) throw new Error('ALLOWED_ORIGINS must contain exact URL origins');
+const legacyOrigins=(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
+for(const origin of legacyOrigins) if(new URL(origin).origin!==origin) throw new Error('ALLOWED_ORIGINS must contain exact URL origins');
 const store=new Store(process.env.DB_PATH||'data/audits.sqlite');
+const scanOrigins=()=>readScanSettings(store.db.prepare('SELECT body FROM scan_settings WHERE id=1').get(),legacyOrigins).allowedOrigins;
 const auth=new Auth(store.db);const secureCookies=process.env.COOKIE_SECURE==='true'||(process.env.COOKIE_SECURE===undefined&&process.env.NODE_ENV==='production');
 const isAdmin=x=>x.user.role==='admin';
 const canSee=(x,a)=>a&&(isAdmin(x)||a.ownerId===x.user.id);
@@ -57,6 +59,15 @@ const server=http.createServer(async(req,res)=>{
   store.db.prepare('INSERT INTO brand_settings(id,body) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body').run(JSON.stringify(branding));
   return send(res,200,{branding});
  }
+ if(u.pathname==='/api/scan-settings'){
+  if(!isAdmin(identity))return send(res,403,{error:'Administrator access required'});
+  if(req.method==='GET')return send(res,200,{settings:{allowedOrigins:scanOrigins()}});
+  if(req.method==='PUT'){
+   const settings=validateScanSettings(await body(req));
+   store.db.prepare('INSERT INTO scan_settings(id,body) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body').run(JSON.stringify(settings));
+   return send(res,200,{settings});
+  }
+ }
  if(req.method==='POST'&&u.pathname==='/api/auth/logout'){auth.logout(identity,res,secureCookies);return send(res,200,{ok:true});}
  if(req.method==='PATCH'&&u.pathname==='/api/profile'){
   const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>100)throw new Error('Name must be 1–100 characters');store.db.prepare('UPDATE users SET name=? WHERE id=?').run(b.name.trim(),identity.user.id);return send(res,200,{ok:true});
@@ -75,7 +86,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(!['GET','HEAD'].includes(req.method)&&u.pathname.startsWith('/api/audits')&&!isAdmin(identity))return send(res,403,{error:'Customer access is read-only'});
 
- if(req.method==='GET'&&u.pathname==='/api/audits')return send(res,200,{audits:visible(identity).map(auditSummary),allowedOrigins:isAdmin(identity)?origins:[],localTesting:isAdmin(identity)?localTesting:false});
+ if(req.method==='GET'&&u.pathname==='/api/audits')return send(res,200,{audits:visible(identity).map(auditSummary),allowedOrigins:isAdmin(identity)?scanOrigins():[],localTesting:isAdmin(identity)?localTesting:false});
  if(req.method==='DELETE'&&u.pathname==='/api/audits'){
   if(busy)return send(res,409,{error:'Wait for the running scan before clearing history'});
   const result=store.db.prepare('DELETE FROM audits').run();return send(res,200,{deleted:Number(result.changes)});
@@ -85,11 +96,11 @@ const server=http.createServer(async(req,res)=>{
   const b=await body(req);if(b.permissionConfirmed!==true)throw new Error('Confirm site-owner permission');
   let target=new URL(b.url);
   if(localTesting&&['127.0.0.1','[::1]'].includes(target.hostname))target.hostname='localhost';
-  const url=parseTarget(target.href,origins,{localTesting}).href;
+  const allowed=scanOrigins();const url=parseTarget(target.href,allowed,{localTesting}).href;
   const ownerId=b.ownerId||identity.user.id;if(ownerId!=='legacy'&&!store.db.prepare('SELECT id FROM users WHERE id=?').get(ownerId))throw new Error('Unknown scan owner');
   if(b.includeLighthouse!==undefined&&typeof b.includeLighthouse!=='boolean')throw new Error('Lighthouse option must be true or false');
   busy=true;const a=store.save({url,ownerId,includeLighthouse:b.includeLighthouse===true,stage:'Accessibility and on-page SEO',state:'running',createdAt:new Date().toISOString()});send(res,202,a);
-  scan(url,origins,{localTesting,includeLighthouse:b.includeLighthouse===true,onProgress:stage=>{const current=store.get(a.id);if(current)store.save({...current,stage});}}).then(result=>store.save({...result,id:a.id,ownerId:a.ownerId,includeLighthouse:a.includeLighthouse,stage:'Complete',state:'complete'})).catch(e=>store.save({...a,state:'failed',error:e.message})).finally(()=>{busy=false;});return;
+  scan(url,allowed,{localTesting,includeLighthouse:b.includeLighthouse===true,onProgress:stage=>{const current=store.get(a.id);if(current)store.save({...current,stage});}}).then(result=>store.save({...result,id:a.id,ownerId:a.ownerId,includeLighthouse:a.includeLighthouse,stage:'Complete',state:'complete'})).catch(e=>store.save({...a,state:'failed',error:e.message})).finally(()=>{busy=false;});return;
  }
  const match=u.pathname.match(/^\/api\/audits\/([a-f0-9-]+)(\/export|\/report\.html|\/lighthouse\.html)?$/);
  if(match){const a=store.get(match[1]);if(!canSee(identity,a))return send(res,404,{error:'Audit not found'});

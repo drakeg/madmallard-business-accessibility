@@ -22,6 +22,9 @@ test('API protects records, enforces consent and persists review/export',async()
  const brand={...defaultBrand.branding,businessName:'Coastal Agency',productName:'Coastal Audits',primaryColor:'#14543e',accentColor:'#69410c',supportEmail:'support@coastal.test'};
  assert.equal((await request('/api/branding',{method:'PUT',body:JSON.stringify(brand)})).status,200);
  assert.equal((await(await fetch(base+'/api/branding')).json()).branding.businessName,'Coastal Agency');
+ assert.equal((await request('/api/scan-settings',{method:'PUT',body:JSON.stringify({allowedOrigins:['https://example.com']})})).status,200);
+ assert.deepEqual((await(await request('/api/scan-settings')).json()).settings.allowedOrigins,['https://example.com']);
+ assert.deepEqual((await(await request('/api/audits')).json()).allowedOrigins,['https://example.com']);
  const brandedReport=await(await request(`/api/audits/${a.id}/report.html`)).text();
  assert.match(brandedReport,/Coastal Audits report/);assert.match(brandedReport,/Coastal Agency/);
 
