@@ -16,6 +16,7 @@ export function applyBrand(branding){
   if(branding.logoDataUrl){logo.src=branding.logoDataUrl;logo.alt=branding.businessName+' logo';logo.hidden=false;}
   else {logo.removeAttribute('src');logo.hidden=true;}
  }
+ for(const container of document.querySelectorAll('[data-brand-support-container]'))container.hidden=!branding.supportEmail;
  for(const el of document.querySelectorAll('[data-brand-support]')){
   if(branding.supportEmail){el.href='mailto:'+branding.supportEmail;el.textContent=branding.supportEmail;el.hidden=false;}
   else el.hidden=true;
