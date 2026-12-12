@@ -80,7 +80,23 @@ $('scan-policy-form').onsubmit=async event=>{
  }catch(error){message(error.message,'error');}
  finally{submit.disabled=false;}
 };
-async function profile(){const result=await api('/api/me');me=result.user;csrf=result.csrf;$('login-panel').hidden=true;$('profile-panel').hidden=false;$('page-title').textContent='Profile & settings';$('account-identity').textContent=`${me.username} · ${me.role}`;$('profile-name').value=me.name;$('token-state').textContent=me.hasToken?'An API token is configured.':'No API token configured; website sign-in works without one.';if(me.role==='admin'){$('customers-panel').hidden=false;await customers();await loadBrandEditor();await loadScanSettingsEditor();}}
+async function profile(){
+ const result=await api('/api/me');me=result.user;csrf=result.csrf;
+ $('login-panel').hidden=true;$('profile-panel').hidden=false;$('page-title').textContent='Profile & settings';
+ $('account-identity').textContent=`${me.username} · ${me.role}`;
+ $('profile-name').value=me.name;
+ $('token-state').textContent=me.hasToken?'An API token is configured.':'No API token configured; website sign-in works without one.';
+ if(me.role!=='admin')return null;
+ // Optional admin panels must not hide an authenticated profile when one service fails.
+ const sections=[
+  {name:'Customer accounts',load:async()=>{$('customers-panel').hidden=false;await customers();}},
+  {name:'Branding',load:loadBrandEditor},
+  {name:'Allowed scan websites',load:loadScanSettingsEditor}
+ ];
+ const results=await Promise.allSettled(sections.map(section=>section.load()));
+ const failed=results.flatMap((result,i)=>result.status==='rejected'?[sections[i].name]:[]);
+ return failed.length?`Profile loaded, but ${failed.join(', ')} could not be loaded. Refresh this page to retry those settings.`:null;
+}
 $('login-form').onsubmit=async e=>{
  e.preventDefault();const button=$('submit-login');button.disabled=true;
  const original=button.textContent;button.textContent=needsSetup?'Creating account…':'Signing in…';
@@ -104,7 +120,7 @@ $('customer-form').onsubmit=async e=>{e.preventDefault();try{await api('/api/cus
  for(const name of ['localStorage','sessionStorage'])try{window[name].removeItem('madmallard.accessibility.operator');}catch{}
  if(location.pathname==='/profile'){
   message('Loading your profile…');
-  try{await profile();message('Profile loaded.','success');}
+  try{const warning=await profile();message(warning||'Profile loaded.',warning?'error':'success');}
   catch(error){message('Could not load your profile: '+errorText(error),'error');$('login-panel').hidden=false;$('profile-panel').hidden=true;}
   return;
  }

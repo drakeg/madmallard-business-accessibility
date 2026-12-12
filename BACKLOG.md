@@ -56,3 +56,5 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 
 - [x] Admin-only allowed-origin list stored persistently in SQLite and hosted database; customer access forbidden; validation and live-use tests added (PR under review).
 - [ ] Extend configuration GUI to other safe operational settings after authenticated release validation. Infrastructure secrets and public-network controls are not exposed through unauthenticated browser setup.
+
+- [x] Prevent a failed customer/branding/scan-settings read from hiding authenticated administrator profile; browser regression added (PR pending).
