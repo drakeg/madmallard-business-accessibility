@@ -9,8 +9,6 @@ import {scan} from './scanner.js';
 import {compare,parseTarget} from './policy.js';
 import {validateBrand,readBrandRow} from './branding.js';
 import {validateScanSettings,readScanSettings} from './scan-settings.js';
-const token=process.env.API_TOKEN;
-// API_TOKEN is optional for website operation; a configured secret is needed only for the initial administrator bootstrap in Docker.
 const localTesting=process.env.LOCAL_TESTING==='true';
 const legacyOrigins=(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
 for(const origin of legacyOrigins) if(new URL(origin).origin!==origin) throw new Error('ALLOWED_ORIGINS must contain exact URL origins');
@@ -42,7 +40,6 @@ const server=http.createServer(async(req,res)=>{
   let user;
   if(u.pathname.endsWith('/setup')){
    if(auth.count())return send(res,409,{error:'Administrator account already exists'});
-   if(!token||token.length<32)return send(res,503,{error:'Set API_TOKEN to a random 32+ character one-time administrator setup secret before creating the initial account'});const bootstrap=auth.identity({headers:{authorization:'Bearer '+String(b.bootstrapToken||'')}},token);if(!bootstrap)return send(res,401,{error:'Invalid setup token'});
    user=await auth.create({...b,role:'admin'});
    // Existing operator scans remain private to the first administrator.
    const rows=store.db.prepare('SELECT body FROM audits').all();for(const row of rows){const a=JSON.parse(row.body);if(!a.ownerId||a.ownerId==='legacy')store.save({...a,ownerId:user.id});}
@@ -53,7 +50,7 @@ const server=http.createServer(async(req,res)=>{
   }
   const csrf=auth.session(user,res,secureCookies);return send(res,200,{user:auth.public(user),csrf});
  }
- const identity=auth.identity(req,token);if(!identity)return send(res,401,{error:'Sign in required'});
+ const identity=auth.identity(req);if(!identity)return send(res,401,{error:'Sign in required'});
  if(['POST','PUT','PATCH','DELETE'].includes(req.method)&&!auth.mutation(req,identity))return send(res,403,{error:'Session verification failed; sign in again'});
  if(req.method==='GET'&&u.pathname==='/api/me')return send(res,200,{user:auth.public(identity.user),csrf:identity.session?.csrf||null});
  if(req.method==='PUT'&&u.pathname==='/api/branding'){

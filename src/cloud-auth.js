@@ -48,6 +48,5 @@ export async function setToken(db,userId,value){
  if(typeof value!=='string'||value.length<32||value.length>256||!/^[A-Za-z0-9_-]+$/.test(value))throw new Error('Token must contain 32–256 letters, numbers, hyphens or underscores');
  await execute(db,'UPDATE users SET token_hash=? WHERE id=?',[hash(value),userId]);
 }
-export function verifyBootstrap(value){const secret=process.env.ADMIN_SETUP_TOKEN;if(!secret||secret.length<32)return false;return safe(String(value||''),secret);}
 export function verifyCsrf(req,account){return account.kind!=='session'||safe(String(req.headers['x-csrf-token']||''),account.session.csrf);}
 export const generateToken=()=>randomBytes(32).toString('hex');

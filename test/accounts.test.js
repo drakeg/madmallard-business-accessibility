@@ -8,16 +8,16 @@ import {Store} from '../src/store.js';
 test('accounts isolate customer scans, enforce CSRF, rotate tokens and revoke sessions',async()=>{
  const dir=mkdtempSync(tmpdir()+'/account-test-');let db=new Store(dir+'/db');const old=db.save({url:'https://fixture.example/',state:'complete',findings:[],manual:{}});db.close();
  const bootstrap='bootstrap-secret-'.repeat(4),password='A-long-test-password-123';const port=41000+Math.floor(Math.random()*10000),base=`http://127.0.0.1:${port}`;
- const child=spawn(process.execPath,['src/server.js'],{env:{...process.env,COOKIE_SECURE:'false',ALLOWED_ORIGINS:'https://fixture.example',LOCAL_TESTING:'true',API_TOKEN:bootstrap,DB_PATH:dir+'/db',PORT:String(port),HOST:'127.0.0.1'},stdio:'pipe'});
+ const child=spawn(process.execPath,['src/server.js'],{env:{...process.env,COOKIE_SECURE:'false',ALLOWED_ORIGINS:'https://fixture.example',LOCAL_TESTING:'true',DB_PATH:dir+'/db',PORT:String(port),HOST:'127.0.0.1'},stdio:'pipe'});
  const request=(path,who,method='GET',data,extra={})=>fetch(base+path,{method,headers:{'Content-Type':'application/json',...(who?{Cookie:who.cookie,'X-CSRF-Token':who.csrf}:{}),...extra},...(data?{body:JSON.stringify(data)}:{})});
  async function sign(path,data){const r=await request(path,null,'POST',data);assert.equal(r.status,200,await r.clone().text());const value=await r.json();return {...value,cookie:r.headers.get('set-cookie').split(';')[0],cookieHeader:r.headers.get('set-cookie')};}
  try{
  for(let i=0;i<80;i++){try{if((await fetch(base+'/healthz')).ok)break;}catch{}await new Promise(r=>setTimeout(r,50));}
  assert.equal((await request('/api/audits')).status,401);
- const admin=await sign('/api/auth/setup',{username:'admin',name:'Administrator',password,bootstrapToken:bootstrap});assert.match(admin.cookieHeader,/HttpOnly/);assert.match(admin.cookieHeader,/SameSite=Strict/);
- assert.equal((await request('/api/auth/setup',null,'POST',{username:'another-admin',password,bootstrapToken:bootstrap})).status,409);
+ const admin=await sign('/api/auth/setup',{username:'admin',name:'Administrator',password});assert.match(admin.cookieHeader,/HttpOnly/);assert.match(admin.cookieHeader,/SameSite=Strict/);
+ assert.equal((await request('/api/auth/setup',null,'POST',{username:'another-admin',password})).status,409);
  assert.equal((await request('/api/auth/login',null,'POST',{username:'admin',password:'wrong-password'})).status,401);
- assert.equal((await request('/api/audits',null,'GET',null,{Authorization:'Bearer '+bootstrap})).status,401,'bootstrap bearer is retired after setup');
+ assert.equal((await request('/api/audits',null,'GET',null,{Authorization:'Bearer '+bootstrap})).status,401,'arbitrary bearer tokens never authorize access');
  const create=async username=>{const r=await request('/api/customers',admin,'POST',{username,password,name:username});assert.equal(r.status,201);return (await r.json()).user;};
  const one=await create('customer1'),two=await create('customer2');
  assert.equal((await request('/api/audits/'+old.id,admin,'PATCH',{ownerId:one.id})).status,200);

@@ -44,6 +44,14 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 | P1 | Deployment validation | Isolated Docker image built, healthy and restarted; authenticated first-admin pilot pending | Fresh project starts with own volume; owner bootstrap, brand and restart persistence tested without modifying operator data |
 | P1 | Custom HTTPS domain integration | Opt-in Caddy overlay merged in PR #31; CI verification in progress, real customer domain still unverified | Verified reverse proxy config and secure cookies with public TLS; no automatic paid resources |
 
+## First-run administration
+
+| Priority | Item | Status | Acceptance criteria |
+| --- | --- | --- | --- |
+| P0 | Web-only administrator bootstrap | PR in review | No tokens or `.env` needed, first user admin, subsequent setup blocked, cloud atomic insert tested |
+| P0 | Production first-account claim | Blocked on authenticated owner action | Complete setup with access protection, no unauthorized prior user, audit/report verification |
+| P1 | GUI operational preferences | Planned | Site-origin controls and other safe settings editable in admin GUI, with no routine shell/env maintenance |
+
 ## GUI-managed scan policy
 
 - [x] Admin-only allowed-origin list stored persistently in SQLite and hosted database; customer access forbidden; validation and live-use tests added (PR under review).

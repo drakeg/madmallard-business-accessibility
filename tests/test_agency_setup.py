@@ -22,7 +22,7 @@ class AgencySetupTests(unittest.TestCase):
             self.assertIn('LOCAL_TESTING=false',content)
             self.assertIn('BIND_ADDRESS=127.0.0.1',content)
             self.assertIn('ALLOWED_ORIGINS=https://demo.example,https://client.example:8443',content)
-            self.assertRegex(content,r'(?m)^API_TOKEN=[0-9a-f]{64}$')
+            self.assertNotIn('API_TOKEN=',content)
             with self.assertRaises(FileExistsError):
                 agency.create_config(path,8087,'127.0.0.1',[],False,False)
             self.assertEqual(content,path.read_text())
@@ -46,13 +46,13 @@ class AgencySetupTests(unittest.TestCase):
                 agency.valid_origin(origin)
         self.assertEqual(agency.valid_origin('https://example.org:443'),'https://example.org:443')
 
-    def test_cli_does_not_echo_bootstrap_secret(self):
+    def test_cli_does_not_request_or_generate_bootstrap_secret(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'.env'
             command=[sys.executable,str(ROOT/'scripts'/'agency-setup.py'),'--output',str(path),'--allowed-origin','https://example.org']
             result=subprocess.run(command,capture_output=True,text=True,check=True)
-            secret=next(line.split('=',1)[1] for line in path.read_text().splitlines() if line.startswith('API_TOKEN='))
-            self.assertNotIn(secret,result.stdout+result.stderr)
+            self.assertNotIn('API_TOKEN=',path.read_text())
+            self.assertIn('no setup token needed',result.stdout)
             self.assertIn('/login',result.stdout)
             self.assertIn('--env-file',result.stdout)
             self.assertIn(str(path),result.stdout)

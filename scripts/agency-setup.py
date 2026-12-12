@@ -2,14 +2,13 @@
 """Safely initialize a dedicated white-label Docker Compose installation.
 
 This script creates only a config file. It does not deploy, alter the database,
-create users, start a container, expose a socket, or print its secret.
+create users, start a container, or expose a socket.
 """
 import argparse
 import ipaddress
 import os
 import shlex
 from pathlib import Path
-import secrets
 import stat
 import sys
 from urllib.parse import urlsplit
@@ -49,11 +48,8 @@ def create_config(output: Path, port: int, binding: str, origins: list[str], sec
     validated = [valid_origin(origin) for origin in origins]
     if len(set(validated)) != len(validated):
         raise ValueError("Duplicate allowed origins")
-    token = secrets.token_hex(32)
     contents = (
         "# Private installation config. Never commit or share this file.\n"
-        "# API_TOKEN is required only for the one-time administrator bootstrap.\n"
-        f"API_TOKEN={token}\n"
         f"ALLOWED_ORIGINS={','.join(validated)}\n"
         f"PORT={port}\n"
         f"BIND_ADDRESS={binding}\n"
@@ -83,11 +79,11 @@ def main(argv=None) -> int:
         create_config(args.output, args.port, args.bind, args.allowed_origin, args.behind_https_proxy, args.allow_trusted_lan)
     except (ValueError, FileExistsError, OSError) as exc:
         parser.error(str(exc))
-    print(f"Configuration created at {args.output} (owner-only permissions; secret intentionally not shown).")
+    print(f"Configuration created at {args.output} (owner-only permissions).")
     extra = "" if args.output.resolve() == (Path(__file__).resolve().parents[1] / ".env") else f"--env-file {shlex.quote(str(args.output))} "
     print(f"Run: docker compose {extra}config --quiet && docker compose {extra}up --build -d")
     address = "https://your-custom-domain/login" if args.behind_https_proxy else f"http://127.0.0.1:{args.port}/login"
-    print(f"Open {address} and use API_TOKEN from your private config for first-admin setup.")
+    print(f"Open {address} and create the first administrator using the web form; no setup token needed.")
     if args.bind == "0.0.0.0":
         print("SECURITY: Trusted LAN only. Restrict the host firewall; no Internet exposure or sensitive logins over HTTP.")
     if not args.allowed_origin:

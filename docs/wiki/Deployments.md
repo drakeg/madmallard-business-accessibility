@@ -6,7 +6,7 @@ The application uses a persistent Docker volume for its local SQLite audit datab
 
 ## Vercel + Turso
 
-The Vercel deployment uses a Node serverless entrypoint, durable Turso database environment variables (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`), and a **one-time** `ADMIN_SETUP_TOKEN` for the first administrator. Do not configure or expose a shared API token for routine browser logins. Keep credentials in Vercel's protected environment settings.
+The Vercel deployment uses a Node serverless entrypoint, durable Turso database environment variables (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`), and a first-administrator signup page (`/login`) that requires no setup token. Do not configure or expose a shared API token for routine browser logins. Keep credentials in Vercel's protected environment settings.
 
 Vercel's free-tier/runtime limits may interrupt browser scans. Interrupted scans are marked as failed so they can be retried; the report history is durable in Turso. Automated read-only smoke checks verify health, storage-backed account status, and anonymous rejection, **not** a complete authorized browser audit.
 
