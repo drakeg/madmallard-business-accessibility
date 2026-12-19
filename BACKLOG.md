@@ -48,7 +48,7 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 
 | Priority | Item | Status | Acceptance criteria |
 | --- | --- | --- | --- |
-| P0 | Web-only administrator bootstrap | PR in review | No tokens or `.env` needed, first user admin, subsequent setup blocked, cloud atomic insert tested |
+| P0 | Web-only administrator bootstrap | Merged PR #33; production deployed | No tokens or `.env` needed, first user admin, subsequent setup blocked, cloud atomic insert tested |
 | P0 | Production first-account claim | Blocked on authenticated owner action | Complete setup with access protection, no unauthorized prior user, audit/report verification |
 | P1 | GUI operational preferences | Planned | Site-origin controls and other safe settings editable in admin GUI, with no routine shell/env maintenance |
 
@@ -57,4 +57,6 @@ Commercial hypothesis: agencies managing small-business websites pay for time-sa
 - [x] Admin-only allowed-origin list stored persistently in SQLite and hosted database; customer access forbidden; validation and live-use tests added (PR under review).
 - [ ] Extend configuration GUI to other safe operational settings after authenticated release validation. Infrastructure secrets and public-network controls are not exposed through unauthenticated browser setup.
 
-- [x] Prevent a failed customer/branding/scan-settings read from hiding authenticated administrator profile; browser regression added (PR pending).
+- [x] Prevent a failed customer/branding/scan-settings read from hiding authenticated administrator profile; browser regression merged in PR #35.
+
+- [x] Correct hosted smoke first-admin warning to describe protected token-free registration (PR pending); no changes to production access or stored data.
