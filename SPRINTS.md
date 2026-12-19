@@ -95,3 +95,9 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [x] Enforce policy on both local Docker and hosted scan routes; preserve existing host restrictions as an upgrade fallback until saved (PR in review).
 - [x] Test invalid URL rejection, CSRF, cross-role access and persisted hosted policy (PR in review).
 - [ ] Complete live hosted setup and authorized scan after protecting initial administrator signup.
+
+## Sprint 4F — Resilient administrator settings (active)
+
+- [x] Keep the authenticated profile usable if a separate administrator configuration endpoint fails.
+- [x] Display a specific retry message and cover recovery in the real-browser account workflow.
+- [ ] Verify hosted administrator setup and a real authorized scan; retain Vercel Authentication until the owner account is claimed.
