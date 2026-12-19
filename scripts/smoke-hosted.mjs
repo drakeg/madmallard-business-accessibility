@@ -22,7 +22,7 @@ for(const check of checks){
  }catch(error){failed=true;console.error(`FAIL ${check.path}: ${String(error.message||error).slice(0,200)}`);}
 }
 if(setupPending){
- const notice='Administrator setup is pending: open /login, complete the one-time setup, and verify an authorized scan before considering production customer-ready.';
+ const notice='First administrator account is not yet claimed. Keep production access restricted, open /login as the authorized owner, create the first account with username and password (no setup token), then verify a permitted hosted scan before opening customer access.';
  console.warn('SETUP PENDING: '+notice);
  if(process.env.GITHUB_ACTIONS==='true')console.log('::warning title=Production setup incomplete::'+notice);
 }

@@ -101,3 +101,8 @@ See [BACKLOG.md](BACKLOG.md) for ordered work and [RELEASES.md](RELEASES.md) for
 - [x] Keep the authenticated profile usable if a separate administrator configuration endpoint fails.
 - [x] Display a specific retry message and cover recovery in the real-browser account workflow.
 - [ ] Verify hosted administrator setup and a real authorized scan; retain Vercel Authentication until the owner account is claimed.
+
+## Sprint 4G — Hosted release guidance (active)
+
+- [x] Update hosted smoke-warning instructions for the token-free first administrator flow and protect against outdated token guidance with a regression assertion.
+- [ ] Complete first-owner account claim behind Vercel Authentication and verify a real permissioned scan, retained results and downloadable report.

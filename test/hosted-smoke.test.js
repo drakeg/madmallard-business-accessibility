@@ -22,7 +22,8 @@ async function verify({needsSetup,unauthorizedStatus=401}){
 test('hosted smoke warns when production first-admin setup is pending',async()=>{
  const result=await verify({needsSetup:true});
  assert.equal(result.exitCode,0);assert.match(result.stdout,/warning title=Production setup incomplete/);
- assert.match(result.stderr,/SETUP PENDING/);assert.match(result.stdout,/PASS \/api\/audits: HTTP 401/);
+ assert.match(result.stderr,/SETUP PENDING/);
+ assert.match(result.stderr,/no setup token/);assert.doesNotMatch(result.stdout+result.stderr,/one-time setup/);assert.match(result.stdout,/PASS \/api\/audits: HTTP 401/);
 });
 test('hosted smoke shows no setup warning after an admin exists',async()=>{
  const result=await verify({needsSetup:false});
